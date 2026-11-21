@@ -126,6 +126,16 @@ PHOTO_LOCAL_BRIGHTNESS = 0.0
 COLOR_MIX = 0.0
 KERNEL_BUDGET = 0.0
 LR_EXT = 0.01
+# Four more (see apply_trigger_raw): a global affine transform (AFFINE_BUDGET on each of 6 deviations), a
+# per-channel chromatic-aberration field (CHROMA_BUDGET pixels, CHROMA_GRID^2 cells), a per-channel tone
+# curve (TONE_BUDGET on each of TONE_KNOTS knots) and an illumination gain (VIGNETTE_BUDGET on 4 coefficients
+# per channel). Budgets sized so each one's worst-case image change is ~0.035, like the photometric half.
+AFFINE_BUDGET = 0.0
+CHROMA_BUDGET = 0.0
+CHROMA_GRID = 4
+TONE_BUDGET = 0.0
+TONE_KNOTS = 8
+VIGNETTE_BUDGET = 0.0
 
 LAMBDA_GRADMATCH = 1.0
 GRADMATCH_EPS = 1e-8
@@ -307,7 +317,8 @@ def _with_photo(content, photo_contrast, photo_brightness, lr_photo):
 def _with_ext(content):
     """Adds the extra-transformation keys (module globals PHOTO_LOCAL_*/COLOR_MIX/KERNEL_BUDGET/LR_EXT)
     after `lr_warp`. All budgets at 0 (off) leave the config untouched."""
-    if not (PHOTO_LOCAL_CONTRAST or PHOTO_LOCAL_BRIGHTNESS or COLOR_MIX or KERNEL_BUDGET):
+    if not (PHOTO_LOCAL_CONTRAST or PHOTO_LOCAL_BRIGHTNESS or COLOR_MIX or KERNEL_BUDGET
+            or AFFINE_BUDGET or CHROMA_BUDGET or TONE_BUDGET or VIGNETTE_BUDGET):
         return content
     marker = "lr_warp = "
     start = content.index(marker)
@@ -321,6 +332,14 @@ def _with_ext(content):
         block += f"color_mix = {COLOR_MIX}\n"
     if KERNEL_BUDGET:
         block += f"kernel_budget = {KERNEL_BUDGET}\n"
+    if AFFINE_BUDGET:
+        block += f"affine_budget = {AFFINE_BUDGET}\n"
+    if CHROMA_BUDGET:
+        block += f"chroma_budget = {CHROMA_BUDGET}\nchroma_grid = {CHROMA_GRID}\n"
+    if TONE_BUDGET:
+        block += f"tone_budget = {TONE_BUDGET}\ntone_knots = {TONE_KNOTS}\n"
+    if VIGNETTE_BUDGET:
+        block += f"vignette_budget = {VIGNETTE_BUDGET}\n"
     block += f"lr_ext = {LR_EXT}\n"
     return content[:end] + block + content[end:]
 
@@ -457,8 +476,10 @@ def generate_cell(
     lr_photo = LR_PHOTO if lr_photo is None else lr_photo
     if (photo_contrast or photo_brightness) and trigger_type != "hybrid":
         raise ValueError("--photo-contrast/--photo-brightness need --trigger-type hybrid")
-    if (PHOTO_LOCAL_CONTRAST or PHOTO_LOCAL_BRIGHTNESS or COLOR_MIX or KERNEL_BUDGET) and trigger_type != "hybrid":
-        raise ValueError("--photo-local-*/--color-mix/--kernel-budget need --trigger-type hybrid")
+    if (PHOTO_LOCAL_CONTRAST or PHOTO_LOCAL_BRIGHTNESS or COLOR_MIX or KERNEL_BUDGET or AFFINE_BUDGET
+            or CHROMA_BUDGET or TONE_BUDGET or VIGNETTE_BUDGET) and trigger_type != "hybrid":
+        raise ValueError("the extra trigger transformations (--photo-local-*, --color-mix, --kernel-budget, "
+                         "--affine-budget, --chroma-budget, --tone-budget, --vignette-budget) need --trigger-type hybrid")
     poisoner = _poisoner_for(trigger_type)
     ckpt_subdir = f"{model_flag}_1xs" if checkpoint_tag is None else f"{model_flag}_1xs_{checkpoint_tag}"
 
@@ -746,6 +767,12 @@ if __name__ == "__main__":
     parser.add_argument("--kernel-budget", type=float, default=None,
                         help="budget of each coefficient of the 3x3 kernel's deviation from the identity kernel (hybrid only; 0 = off)")
     parser.add_argument("--lr-ext", type=float, default=None, help="learning rate of the extra transformations (default 0.01)")
+    parser.add_argument("--affine-budget", type=float, default=None, help="budget of each of the 6 deviations of the global affine transform (hybrid only; 0 = off)")
+    parser.add_argument("--chroma-budget", type=float, default=None, help="max per-channel displacement in pixels, chromatic aberration (hybrid only; 0 = off)")
+    parser.add_argument("--chroma-grid", type=int, default=None, help="side of the chromatic-aberration control grid (default 4)")
+    parser.add_argument("--tone-budget", type=float, default=None, help="budget of each tone-curve knot deviation (hybrid only; 0 = off)")
+    parser.add_argument("--tone-knots", type=int, default=None, help="number of tone-curve knots (default 8)")
+    parser.add_argument("--vignette-budget", type=float, default=None, help="budget of each illumination coefficient (hybrid only; 0 = off)")
     parser.add_argument(
         "--epsilon",
         type=float,
@@ -875,6 +902,18 @@ if __name__ == "__main__":
         KERNEL_BUDGET = args.kernel_budget
     if args.lr_ext is not None:
         LR_EXT = args.lr_ext
+    if args.affine_budget is not None:
+        AFFINE_BUDGET = args.affine_budget
+    if args.chroma_budget is not None:
+        CHROMA_BUDGET = args.chroma_budget
+    if args.chroma_grid is not None:
+        CHROMA_GRID = args.chroma_grid
+    if args.tone_budget is not None:
+        TONE_BUDGET = args.tone_budget
+    if args.tone_knots is not None:
+        TONE_KNOTS = args.tone_knots
+    if args.vignette_budget is not None:
+        VIGNETTE_BUDGET = args.vignette_budget
     if args.epsilon is not None:
         EPSILON = args.epsilon
     if args.lr_delta is not None:

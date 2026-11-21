@@ -117,6 +117,9 @@ def main():
         if "photo_local" in ext:
             pl = ext["photo_local"]
             parts.append(f"local contrast |a|max {float(pl[0].abs().max()):.3f}, brightness |b|max {float(pl[1].abs().max()):.3f}")
+        for name_, label_ in (("affine", "affine"), ("chroma", "chroma px"), ("tone", "tone"), ("vignette", "vignette")):
+            if name_ in ext:
+                parts.append(f"{label_} |dev|max {float(ext[name_].abs().max()):.3f}")
         title += "\n" + " | ".join(parts)
     fig.suptitle(title)
     fig.tight_layout()

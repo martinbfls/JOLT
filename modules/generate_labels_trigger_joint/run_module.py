@@ -80,7 +80,8 @@ from modules.generate_labels_trigger_joint.utils import (
 _RESUME_STRICT_KEYS = (
     "expert_model", "dataset", "source_label", "target_label", "trigger_type", "warp_k",
     "photo_contrast", "photo_brightness", "photo_local_contrast", "photo_local_brightness",
-    "photo_local_grid", "color_mix", "kernel_budget", "num_honests", "num_poisoned", "agg_method", "attack",
+    "photo_local_grid", "color_mix", "kernel_budget", "affine_budget", "chroma_budget", "chroma_grid",
+    "tone_budget", "tone_knots", "vignette_budget", "num_honests", "num_poisoned", "agg_method", "attack",
     "train_pct", "clean_trajectory",
 )
 
@@ -246,13 +247,25 @@ def run(experiment_name, module_name, **kwargs):
     color_mix_budget = args.get("color_mix", 0.0)
     kernel_budget = args.get("kernel_budget", 0.0)
     lr_ext = args.get("lr_ext", 1e-2)
+    # more of them (same conventions): a global affine transform (affine_budget on each of the 6
+    # deviations), a per-channel chromatic-aberration displacement field (chroma_budget px, chroma_grid^2
+    # cells), a per-channel tone curve (tone_budget on each of tone_knots knots) and an illumination
+    # gain (vignette_budget on each of 4 coefficients per channel)
+    affine_budget = args.get("affine_budget", 0.0)
+    chroma_budget = args.get("chroma_budget", 0.0)
+    chroma_grid = args.get("chroma_grid", 4)
+    tone_budget = args.get("tone_budget", 0.0)
+    tone_knots = args.get("tone_knots", 8)
+    vignette_budget = args.get("vignette_budget", 0.0)
     has_photo_local = photo_local_contrast > 0 or photo_local_brightness > 0
     has_color_mix = color_mix_budget > 0
     has_kernel = kernel_budget > 0
-    has_ext = has_photo_local or has_color_mix or has_kernel
+    has_ext = (has_photo_local or has_color_mix or has_kernel or affine_budget > 0 or chroma_budget > 0
+               or tone_budget > 0 or vignette_budget > 0)
     if has_ext and not is_hybrid:
         raise ValueError(
-            "photo_local_*/color_mix/kernel_budget need trigger_type='hybrid', "
+            "photo_local_*/color_mix/kernel_budget/affine_budget/chroma_budget/tone_budget/vignette_budget "
+            "need trigger_type='hybrid', "
             f"got {trigger_type!r}"
         )
     lambda_bd = args.get("lambda_bd", 1.0)
@@ -461,7 +474,8 @@ def run(experiment_name, module_name, **kwargs):
             artifact["ext"] = {k: v.detach().cpu() for k, v in ext.items()}
             artifact["ext_budgets"] = {
                 "photo_local_contrast": photo_local_contrast, "photo_local_brightness": photo_local_brightness,
-                "color_mix": color_mix_budget, "kernel_budget": kernel_budget,
+                "color_mix": color_mix_budget, "kernel_budget": kernel_budget, "affine_budget": affine_budget,
+                "chroma_budget": chroma_budget, "tone_budget": tone_budget, "vignette_budget": vignette_budget,
             }
         return artifact
 
@@ -477,6 +491,14 @@ def run(experiment_name, module_name, **kwargs):
         ext["color_mix"] = torch.zeros(n_ch, n_ch, device=device)
     if has_photo_local:
         ext["photo_local"] = torch.zeros(2, n_ch, photo_local_grid, photo_local_grid, device=device)
+    if affine_budget > 0:
+        ext["affine"] = torch.zeros(6, device=device)
+    if chroma_budget > 0:
+        ext["chroma"] = torch.zeros(n_ch, 2, chroma_grid, chroma_grid, device=device)
+    if tone_budget > 0:
+        ext["tone"] = torch.zeros(n_ch, tone_knots, device=device)
+    if vignette_budget > 0:
+        ext["vignette"] = torch.zeros(n_ch, 4, device=device)
     delta_add = (
         init_delta(
             mu.shape,
@@ -1254,6 +1276,10 @@ def run(experiment_name, module_name, **kwargs):
                     if "photo_local" in ext:
                         ext["photo_local"][0].clamp_(-photo_local_contrast, photo_local_contrast)
                         ext["photo_local"][1].clamp_(-photo_local_brightness, photo_local_brightness)
+                    for name_, budget_ in (("affine", affine_budget), ("chroma", chroma_budget),
+                                           ("tone", tone_budget), ("vignette", vignette_budget)):
+                        if name_ in ext:
+                            ext[name_].clamp_(-budget_, budget_)
 
                 for m in expert_models:
                     m.eval()
