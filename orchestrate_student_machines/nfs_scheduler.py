@@ -77,6 +77,11 @@ SHARE_EXPERTS = os.environ.get("NFS_SHARE_EXPERTS", "1") != "0"
 # A machine whose GPU already has more memory than this in use (another user's job) is skipped
 # for GPU jobs and rechecked after NFS_REPROBE_EVERY.
 GPU_BUSY_MB = int(os.environ.get("NFS_GPU_BUSY_MB", "1500"))
+# A machine is also skipped (rechecked after NFS_REPROBE_EVERY) when someone else uses it: another
+# user sits at its console (a seat0 session), or runs processes using at least this much CPU (%).
+# Checked just before every launch, for every kind of job. 0 disables the CPU test.
+OTHER_USER_CPU = float(os.environ.get("NFS_OTHER_USER_CPU", "20"))
+OTHER_USER_CHECK = os.environ.get("NFS_OTHER_USER_CHECK", "1") != "0"
 # Smallest GPU (MiB) a module's job may be sent to: the pool mixes 16, 20 and 24 GB cards, and
 # generate_labels_trigger_joint (second-order graph, 5 checkpoints held at once) peaks at
 # ~16.5 GB on r32p/cifar. "module=MiB,module=MiB"; modules not listed have no minimum.
@@ -585,6 +590,33 @@ class Daemon:
         info["busy_until"] = time.time() + REPROBE_EVERY
         log("machine %s skipped for %ds: GPU already has %s MiB in use" % (m, REPROBE_EVERY, used))
 
+    def other_users_busy(self, m):
+        """Why another user is on machine `m` (a console session, or processes using CPU), else None.
+        Only a failure to run the check at all returns None: a machine we cannot inspect is not skipped here
+        (an unreachable one is handled by launch())."""
+        if not OTHER_USER_CHECK:
+            return None
+        cmd = ("me=$(id -un); uid=$(id -u); "
+               "s=$(loginctl list-sessions --no-legend 2>/dev/null | awk -v me=$me '$4==\"seat0\" && $3!=me && $3!=\"root\" "
+               "&& $3!=\"gdm\" {n++} END{print n+0}'); "
+               "c=$(ps -eo uid,pcpu --no-headers | awk -v u=$uid -v t=%s '$1>=1000 && $1!=u && $2>=t {n++} END{print n+0}'); "
+               "echo \"SEAT=$s CPU=$c\"" % OTHER_USER_CPU)
+        rc, out, _ = ssh(m, cmd, timeout=30)
+        mt = re.search(r"SEAT=(\d+) CPU=(\d+)", out or "")
+        if rc != 0 or not mt:
+            return None
+        seat, cpu = int(mt.group(1)), int(mt.group(2))
+        if seat > 0:
+            return "another user is logged in at the console"
+        if OTHER_USER_CPU > 0 and cpu > 0:
+            return "another user's processes use >=%g%% CPU" % OTHER_USER_CPU
+        return None
+
+    def mark_other_user(self, m, reason):
+        info = self.minfo.setdefault(m, {"gpus": 0, "up": True})
+        info["busy_until"] = time.time() + REPROBE_EVERY
+        log("machine %s skipped for %ds: %s" % (m, REPROBE_EVERY, reason))
+
     def gpu_busy(self, m):
         """Memory used on the machine's least-loaded GPU when above GPU_BUSY_MB, else None."""
         rc, out, _ = ssh(m, "nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | sort -n | head -1",
@@ -626,6 +658,10 @@ class Daemon:
         """False when the machine turned out unusable (down, or GPU taken by someone else)."""
         job = self.jobs[jid]
         q = shlex.quote
+        reason = self.other_users_busy(machine)
+        if reason:
+            self.mark_other_user(machine, reason)
+            return False
         if int(job.get("gpus") or 0) > 0:
             used = self.gpu_busy(machine)
             if used is not None:
@@ -685,7 +721,7 @@ class Daemon:
         def candidates(jid):
             job = self.jobs[jid]
             if int(job.get("gpus") or 0) <= 0:
-                return [m for m, n in free.items() if n > 0]
+                return [m for m, n in free.items() if n > 0 and self.minfo.get(m, {}).get("busy_until", 0) < now]
             need = self.min_gpu_mb(jid)
             return [m for m, n in free.items() if n > 0 and self.minfo[m]["gpus"] > 0
                     and self.minfo[m].get("gpu_mb", 0) >= need
