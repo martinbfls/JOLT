@@ -563,7 +563,10 @@ class Daemon:
                     if not req.get("kill"):
                         continue
                     if st.get("pid"):
-                        ssh(st["machine"], kill_job_cmd(jid, st["pid"]), timeout=30)
+                        rc_k, _, err_k = ssh(st["machine"], kill_job_cmd(jid, st["pid"]), timeout=30)
+                        if rc_k != 0:
+                            log("WARNING: stopping job %d on %s failed (rc=%s, %s) -- check the machine by hand"
+                                % (jid, st["machine"], rc_k, (err_k or "").strip()[-100:]))
                 self.set_state(jid, state="cancelled", machine=st.get("machine"), reason="cancelled by user")
 
     def curfew_kill(self):
