@@ -71,6 +71,22 @@ EPSILON="${EPSILON:-}"
 SPLIT_BATCH="${SPLIT_BATCH:-0}"
 LR_DELTA="${LR_DELTA:-}"
 CHECKPOINT_TAG="${CHECKPOINT_TAG:-}"
+# L_clean = -CE(clean_expert(triggered batch), y) in GEN (empty/0 = off): the weight, the healthy expert's
+# final_model.pth (see gen_configs.py --clean-expert-cell), and RNG_SEED to pin the configs' `seed` to the
+# reused expert's own. EXTRA_GEN_DEP: extra scheduler dependency of the GEN job (e.g. the clean expert's
+# barrier, "afterok:<id>"). SKIP_CENTRALIZED=1: no centralized flips/user branch, federated deploy only.
+LAMBDA_CLEAN="${LAMBDA_CLEAN:-}"
+CLEAN_EXPERT_PATH="${CLEAN_EXPERT_PATH:-}"
+CLEAN_LOSS_CAP="${CLEAN_LOSS_CAP:-}"   # per-row ceiling on the clean expert's CE (empty = none)
+RNG_SEED="${RNG_SEED:-}"
+EXTRA_GEN_DEP="${EXTRA_GEN_DEP:-}"
+SKIP_CENTRALIZED="${SKIP_CENTRALIZED:-0}"
+# SKIP_GEN=1: do not submit the EXPERT/GEN jobs, only what follows them (viz, FED_GEN, flips, users): for a cell whose
+# GEN already ran (or is finishing) outside the scheduler's bookkeeping. The trigger .pt must exist before submitting.
+SKIP_GEN="${SKIP_GEN:-0}"
+# GEN_ONLY=1: submit the GEN (and its cheap trigger visualization) only -- no flips/user jobs, so the trigger can be
+# screened (e.g. on the clean expert) before spending 8 user jobs on it. Then DOWNSTREAM_ONLY=1 / SKIP_GEN=1 for the keepers.
+GEN_ONLY="${GEN_ONLY:-0}"
 # Photometric half of the hybrid trigger (per-channel contrast/brightness budgets, see
 # schemas/generate_labels_trigger_joint.toml); empty/0 = off.
 PHOTO_CONTRAST="${PHOTO_CONTRAST:-}"
@@ -142,6 +158,9 @@ GEN_ARGS=(--single-cell --trigger-type "$TRIGGER_TYPE" --exp-base-tag "$VARIANT_
 [ "$SPLIT_BATCH" = "1" ] && GEN_ARGS+=(--split-batch-across-workers)
 [ -n "$LR_DELTA" ] && GEN_ARGS+=(--lr-delta "$LR_DELTA")
 [ -n "$CHECKPOINT_TAG" ] && GEN_ARGS+=(--checkpoint-tag "$CHECKPOINT_TAG")
+[ -n "$LAMBDA_CLEAN" ] && GEN_ARGS+=(--lambda-clean "$LAMBDA_CLEAN" --clean-expert-path "$CLEAN_EXPERT_PATH")
+[ -n "$CLEAN_LOSS_CAP" ] && GEN_ARGS+=(--clean-loss-cap "$CLEAN_LOSS_CAP")
+[ -n "$RNG_SEED" ] && GEN_ARGS+=(--rng-seed "$RNG_SEED")
 [ -n "$PHOTO_CONTRAST" ] && GEN_ARGS+=(--photo-contrast "$PHOTO_CONTRAST")
 [ -n "$PHOTO_BRIGHTNESS" ] && GEN_ARGS+=(--photo-brightness "$PHOTO_BRIGHTNESS")
 [ -n "$LR_PHOTO" ] && GEN_ARGS+=(--lr-photo "$LR_PHOTO")
@@ -187,23 +206,32 @@ preflight_slurm || exit 1
 # ---------------------------------------------------------------------------
 # Shared trunk: EXPERT -> GEN
 # ---------------------------------------------------------------------------
-if [ -n "$CHECKPOINT_TAG" ]; then
-    gen_dep=""
-    echo "[PHASE] EXPERT skipped: reusing out/checkpoints/${MODEL_FLAG}_1xs_${CHECKPOINT_TAG}/seed${SEED}"
+if [ "$SKIP_GEN" = "1" ]; then
+    GEN_BARRIER_DEP=""
+    trig="experiments/$CELL_REL/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_${INIT:-stripe}_${MODEL_FLAG}_${DATASET}_1vs0.pt"
+    [ -f "$trig" ] || { echo "[ABORT] SKIP_GEN=1 but the trigger does not exist yet: $trig" >&2; exit 1; }
+    echo "[PHASE] EXPERT and GEN skipped (SKIP_GEN=1), trigger found: $trig"
 else
-    EXPERT_JOBS=("python run_experiment.py $EXP_BASE_REL/train_expert/${MODEL_FLAG}_1xs_${VARIANT_TAG}/seed${SEED}|${VARIANT_TAG}_expert_${MODEL_FLAG}_seed${SEED}")
-    TIME_PER_TASK="$EXPERT_TIME"
-    submit_job_pool_slurm EXPERT_JOBS "${VARIANT_TAG}_expert" "" || exit 1
-    expert_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_expert" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
-    gen_dep="afterok:$expert_barrier"
-    echo "[PHASE] EXPERT submitted -> barrier $expert_barrier"
-fi
+    if [ -n "$CHECKPOINT_TAG" ]; then
+        gen_dep="$EXTRA_GEN_DEP"
+        echo "[PHASE] EXPERT skipped: reusing out/checkpoints/${MODEL_FLAG}_1xs_${CHECKPOINT_TAG}/seed${SEED}"
+    else
+        EXPERT_JOBS=("python run_experiment.py $EXP_BASE_REL/train_expert/${MODEL_FLAG}_1xs_${VARIANT_TAG}/seed${SEED}|${VARIANT_TAG}_expert_${MODEL_FLAG}_seed${SEED}")
+        TIME_PER_TASK="$EXPERT_TIME"
+        submit_job_pool_slurm EXPERT_JOBS "${VARIANT_TAG}_expert" "" || exit 1
+        expert_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_expert" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
+        gen_dep="afterok:$expert_barrier"
+        [ -n "$EXTRA_GEN_DEP" ] && gen_dep="$gen_dep:${EXTRA_GEN_DEP#afterok:}"
+        echo "[PHASE] EXPERT submitted -> barrier $expert_barrier"
+    fi
 
-GEN_JOBS=("python run_experiment.py $CELL_REL/gen_labels_trigger_joint|${VARIANT_TAG}_gen_${MODEL_FLAG}_${DATASET}_seed${SEED}")
-TIME_PER_TASK="$GEN_TIME"
-submit_job_pool_slurm GEN_JOBS "${VARIANT_TAG}_gen" "$gen_dep" || exit 1
-gen_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_gen" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
-echo "[PHASE] GEN submitted -> barrier $gen_barrier"
+    GEN_JOBS=("python run_experiment.py $CELL_REL/gen_labels_trigger_joint|${VARIANT_TAG}_gen_${MODEL_FLAG}_${DATASET}_seed${SEED}")
+    TIME_PER_TASK="$GEN_TIME"
+    submit_job_pool_slurm GEN_JOBS "${VARIANT_TAG}_gen" "$gen_dep" || exit 1
+    gen_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_gen" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
+    echo "[PHASE] GEN submitted -> barrier $gen_barrier"
+    GEN_BARRIER_DEP="afterok:$gen_barrier"
+fi
 
 # ---------------------------------------------------------------------------
 # Side job: automatic trigger visualization, right after GEN -- doesn't
@@ -215,25 +243,33 @@ viz_cmd+=" --model-flag $MODEL_FLAG --dataset $DATASET --seed $SEED --trigger-ty
 viz_cmd+=" --out experiments/$VIZ_OUT"
 VIZ_JOBS=("$viz_cmd|${VARIANT_TAG}_viz_${MODEL_FLAG}_${DATASET}_seed${SEED}")
 TIME_PER_TASK="00:05:00"
-GPUS_PER_TASK=0 CPUS_PER_TASK=2 MEM_PER_TASK=4G submit_job_pool_slurm VIZ_JOBS "${VARIANT_TAG}_viz" "afterok:$gen_barrier" || exit 1
+GPUS_PER_TASK=0 CPUS_PER_TASK=2 MEM_PER_TASK=4G submit_job_pool_slurm VIZ_JOBS "${VARIANT_TAG}_viz" "$GEN_BARRIER_DEP" || exit 1
 echo "[PHASE] trigger visualization submitted -> will land at experiments/$VIZ_OUT"
+if [ "$GEN_ONLY" = "1" ]; then
+    echo "[DONE] GEN_ONLY=1: GEN + visualization submitted, no flips/user jobs (resubmit with SKIP_GEN=1 once the trigger is screened)."
+    exit 0
+fi
 
 # ---------------------------------------------------------------------------
 # Branch A: centralized (1 poisoned / 0 honest, mean -- a no-op aggregator)
 # ---------------------------------------------------------------------------
-CEN_FLIPS_JOBS=("python run_experiment.py $CELL_REL/select_flips|${VARIANT_TAG}_cen_flips_${MODEL_FLAG}_${DATASET}_seed${SEED}")
-TIME_PER_TASK="$FLIPS_TIME"
-GPUS_PER_TASK=0 submit_job_pool_slurm CEN_FLIPS_JOBS "${VARIANT_TAG}_cen_flips" "afterok:$gen_barrier" || exit 1
-cen_flips_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_cen_flips" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
-echo "[PHASE] CENTRALIZED FLIPS submitted -> barrier $cen_flips_barrier"
+if [ "$SKIP_CENTRALIZED" = "1" ]; then
+    echo "[PHASE] CENTRALIZED branch skipped (SKIP_CENTRALIZED=1)"
+else
+    CEN_FLIPS_JOBS=("python run_experiment.py $CELL_REL/select_flips|${VARIANT_TAG}_cen_flips_${MODEL_FLAG}_${DATASET}_seed${SEED}")
+    TIME_PER_TASK="$FLIPS_TIME"
+    GPUS_PER_TASK=0 submit_job_pool_slurm CEN_FLIPS_JOBS "${VARIANT_TAG}_cen_flips" "$GEN_BARRIER_DEP" || exit 1
+    cen_flips_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_cen_flips" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
+    echo "[PHASE] CENTRALIZED FLIPS submitted -> barrier $cen_flips_barrier"
 
-CEN_USER_JOBS=()
-for budget in $BUDGETS_SINGLE; do
-    CEN_USER_JOBS+=("python run_experiment.py $CELL_REL/train_user_${budget}|${VARIANT_TAG}_cen_user_${MODEL_FLAG}_${DATASET}_seed${SEED}_${budget}")
-done
-TIME_PER_TASK="$USER_TIME"
-submit_job_pool_slurm CEN_USER_JOBS "${VARIANT_TAG}_cen_user_seed${SEED}" "afterok:$cen_flips_barrier" || exit 1
-echo "[PHASE] CENTRALIZED USER submitted (${#CEN_USER_JOBS[@]} jobs)."
+    CEN_USER_JOBS=()
+    for budget in $BUDGETS_SINGLE; do
+        CEN_USER_JOBS+=("python run_experiment.py $CELL_REL/train_user_${budget}|${VARIANT_TAG}_cen_user_${MODEL_FLAG}_${DATASET}_seed${SEED}_${budget}")
+    done
+    TIME_PER_TASK="$USER_TIME"
+    submit_job_pool_slurm CEN_USER_JOBS "${VARIANT_TAG}_cen_user_seed${SEED}" "afterok:$cen_flips_barrier" || exit 1
+    echo "[PHASE] CENTRALIZED USER submitted (${#CEN_USER_JOBS[@]} jobs)."
+fi
 
 # ---------------------------------------------------------------------------
 # Branch B: federated deploy (multikrum, 3vs7 by default) of the SAME trigger.
@@ -249,7 +285,7 @@ fed_gen_cmd+=" --deploy-num-honests $DEPLOY_NUM_HONESTS --deploy-agg-method $DEP
 [ -n "$CHECKPOINT_TAG" ] && fed_gen_cmd+=" --checkpoint-tag $CHECKPOINT_TAG"
 FED_GEN_JOBS=("$fed_gen_cmd|${VARIANT_TAG}_fed_gen_${MODEL_FLAG}_${DATASET}_seed${SEED}")
 TIME_PER_TASK="$GEN_CONFIGS_TIME"
-GPUS_PER_TASK=0 CPUS_PER_TASK=2 MEM_PER_TASK=4G submit_job_pool_slurm FED_GEN_JOBS "${VARIANT_TAG}_fed_gen" "afterok:$gen_barrier" || exit 1
+GPUS_PER_TASK=0 CPUS_PER_TASK=2 MEM_PER_TASK=4G submit_job_pool_slurm FED_GEN_JOBS "${VARIANT_TAG}_fed_gen" "$GEN_BARRIER_DEP" || exit 1
 fed_gen_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_fed_gen" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
 echo "[PHASE] FED_GEN submitted -> barrier $fed_gen_barrier"
 

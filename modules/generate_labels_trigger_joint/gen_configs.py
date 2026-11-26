@@ -24,7 +24,12 @@ from modules.base_utils.config_validation import (
 _RNG_SEED_CACHE = {}
 
 
+RNG_SEED_OVERRIDE = None  # --rng-seed: pin the written `seed`, to rerun a cell with exactly its original seed
+
+
 def draw_rng_seed(model_flag, path_seed):
+    if RNG_SEED_OVERRIDE is not None:
+        return RNG_SEED_OVERRIDE
     key = (model_flag, path_seed)
     if key not in _RNG_SEED_CACHE:
         _RNG_SEED_CACHE[key] = random.randint(0, 2**31 - 1)
@@ -158,6 +163,11 @@ CLUSTER_ROOT = "."
 EXP_BASE = Path("experiments/federated_experiments/threat_model_direct_trigger_joint").resolve()
 
 MODULE_NAME = "generate_labels_trigger_joint"
+
+# L_clean = -CE(clean_expert(triggered batch), y), see run_module.py. 0 = off (configs unchanged).
+LAMBDA_CLEAN = 0.0
+CLEAN_EXPERT_PATH = None
+CLEAN_LOSS_CAP = None  # per-row ceiling on the clean expert's CE (None = plain -CE)
 
 # Trigger image shape used for the delta_min feasibility check -- only the small (32x32)
 # datasets are supported here (needs_big_ims models/datasets would need a different shape;
@@ -311,6 +321,21 @@ def _with_photo(content, photo_contrast, photo_brightness, lr_photo):
     block = (f"photo_contrast = {photo_contrast}\n"
              f"photo_brightness = {photo_brightness}\n"
              f"lr_photo = {lr_photo}\n")
+    return content[:end] + block + content[end:]
+
+
+def _with_clean(content):
+    """Adds lambda_clean/clean_expert_path after `lambda_lpips`. LAMBDA_CLEAN == 0 leaves the config untouched."""
+    if not LAMBDA_CLEAN:
+        return content
+    if CLEAN_EXPERT_PATH is None:
+        raise ValueError("--lambda-clean needs --clean-expert-path")
+    marker = "lambda_lpips = "
+    start = content.index(marker)
+    end = content.index("\n", start) + 1
+    block = f"lambda_clean = {LAMBDA_CLEAN}\nclean_expert_path = \"{CLEAN_EXPERT_PATH}\"\n"
+    if CLEAN_LOSS_CAP is not None:
+        block += f"clean_loss_cap = {CLEAN_LOSS_CAP}\n"
     return content[:end] + block + content[end:]
 
 
@@ -540,7 +565,7 @@ def generate_cell(
                 group=model_flag,
             ),
         ),
-        module_dir / "config.toml": _with_ext(_with_photo(JOINT_TRIGGER_TEMPLATE.format(
+        module_dir / "config.toml": _with_clean(_with_ext(_with_photo(JOINT_TRIGGER_TEMPLATE.format(
             cluster_root=CLUSTER_ROOT,
             ckpt_subdir=ckpt_subdir,
             model_flag=model_flag,
@@ -595,7 +620,7 @@ def generate_cell(
                 entity=WANDB_ENTITY,
                 group=model_flag,
             ),
-        ), photo_contrast, photo_brightness, lr_photo)),
+        ), photo_contrast, photo_brightness, lr_photo))),
         flips_dir / "config.toml": SELECT_FLIPS_TEMPLATE.format(
             budgets=budgets,
             module_dir=module_dir,
@@ -648,6 +673,50 @@ def generate_cell(
         paths.append(path)
 
     return paths, None
+
+
+CLEAN_EXPERT_TEMPLATE = """[train_expert]
+output_dir = "{cluster_root}/out/checkpoints/{ckpt_subdir}/seed{seed}/0/"
+model = "{model_flag}"
+dataset = "{dataset}"
+trainer = "sgd"
+source_label = {source_label}
+target_label = {target_label}
+poisoner = "1xs"
+budget = 0
+checkpoint_iters = {checkpoint_iters}
+epochs = {epochs}
+optim_kwargs = {{lr = {lr}, momentum = 0.9, nesterov = true, weight_decay = {wd}}}
+scheduler_kwargs = {{milestones = {milestones}, gamma = 0.1}}
+seed = {rng_seed}
+final_model_path = "{final_model_path}"
+"""
+
+
+def clean_expert_model_path(model_flag, dataset, seed):
+    """Shared (NFS) path of the clean expert's final state_dict, inside the current EXP_BASE."""
+    return EXP_BASE / "clean_expert" / f"{model_flag}_{dataset}" / f"seed{seed}" / "final_model.pth"
+
+
+def generate_clean_expert(model_flag, dataset, seed, checkpoint_tag=None, dry_run=False):
+    """train_expert config of the HEALTHY expert read by lambda_clean (budget = 0: no flipped label,
+    no trigger -- the same architecture, schedule and epochs as the poisoned expert). It saves no
+    intermediate checkpoint; its final_model.pth is copied to clean_expert_model_path()."""
+    lr = LEARNING_RATE.get(model_flag, 0.1)
+    wd = WEIGHT_DECAY.get(model_flag, 2e-4)
+    milestones = EXPERT_MILESTONES if EXPERT_MILESTONES is not None else MILESTONE.get(model_flag, [75, 125])
+    ckpt_subdir = f"{model_flag}_clean" if checkpoint_tag is None else f"{model_flag}_clean_{checkpoint_tag}"
+    path = EXP_BASE / f"train_expert/{ckpt_subdir}/seed{seed}" / "config.toml"
+    content = CLEAN_EXPERT_TEMPLATE.format(
+        cluster_root=CLUSTER_ROOT, ckpt_subdir=ckpt_subdir, model_flag=model_flag, dataset=dataset, seed=seed,
+        rng_seed=draw_rng_seed(model_flag, seed), source_label=SOURCE_LABEL, target_label=TARGET_LABEL,
+        checkpoint_iters=10**9, epochs=EPOCHS_EXPERT, lr=lr, wd=wd, milestones=milestones,
+        final_model_path=clean_expert_model_path(model_flag, dataset, seed),
+    )
+    if not dry_run:
+        write_config(path, content)
+        validate_config(path)
+    return [path], ckpt_subdir
 
 
 def generate_single_cell(
@@ -814,6 +883,23 @@ if __name__ == "__main__":
         "measures the composed trigger). Requires the `lpips` package installed in the conda env when > 0.",
     )
     parser.add_argument(
+        "--lambda-clean", type=float, default=None,
+        help="weight of L_clean = -CE(clean_expert(triggered batch), y) (default 0 = off, config unchanged). "
+        "Needs --clean-expert-path.",
+    )
+    parser.add_argument("--clean-loss-cap", type=float, default=None,
+                        help="per-row ceiling on the clean expert's CE in L_clean (default: none = plain -CE)")
+    parser.add_argument("--clean-expert-path", default=None,
+                        help="state_dict of the healthy expert (see --clean-expert-cell)")
+    parser.add_argument(
+        "--clean-expert-cell", action="store_true",
+        help="write only the train_expert config of the HEALTHY expert (budget = 0) for --model-flag/--dataset/"
+        "--seed under --exp-base-tag, print its job path and the final_model.pth path, and exit.",
+    )
+    parser.add_argument("--rng-seed", type=int, default=None,
+                        help="pin the `seed` written in the configs (default: drawn at random) -- reuse an "
+                        "existing cell's own seed to rerun it differing only by the new flags")
+    parser.add_argument(
         "--exp-base-tag",
         default=None,
         help="suffix appended to EXP_BASE's dir name (e.g. 'warp'), so a side-by-side run "
@@ -930,6 +1016,22 @@ if __name__ == "__main__":
         LAMBDA_JOINT = args.lambda_joint
     if args.lambda_lpips is not None:
         LAMBDA_LPIPS = args.lambda_lpips
+    if args.lambda_clean is not None:
+        LAMBDA_CLEAN = args.lambda_clean
+    if args.clean_expert_path is not None:
+        CLEAN_EXPERT_PATH = args.clean_expert_path
+    if args.clean_loss_cap is not None:
+        CLEAN_LOSS_CAP = args.clean_loss_cap
+    if args.rng_seed is not None:
+        RNG_SEED_OVERRIDE = args.rng_seed
+
+    if args.clean_expert_cell:
+        _m, _d = args.model_flag or MODEL_FLAGS[0], args.dataset or DATASETS[0]
+        _s = args.seed if args.seed is not None else SEEDS[0]
+        _paths, _sub = generate_clean_expert(_m, _d, _s, checkpoint_tag=args.exp_base_tag, dry_run=args.dry_run)
+        print(f"clean expert config: {_paths[0]}")
+        print(f"final_model.pth: {clean_expert_model_path(_m, _d, _s)}")
+        raise SystemExit(0)
 
     if args.print_grid:
         import json

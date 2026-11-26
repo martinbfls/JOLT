@@ -158,7 +158,7 @@ def run(experiment_name, module_name, **kwargs):
         x_label="Optimization step", use_config_metrics_path=False,
     )
     tracker.add_plot_group("asr_all", ["expert_asr", "expert_asr_frozen", "retrain_expert_asr"], ylabel="ASR (%)")
-    tracker.add_plot_group("losses", ["matching_term", "L_bd_mean", "L_joint_mean", "L_lpips_mean"], ylabel="Loss")
+    tracker.add_plot_group("losses", ["matching_term", "L_bd_mean", "L_joint_mean", "L_clean_mean", "L_lpips_mean"], ylabel="Loss")
     tracker.add_plot_group("trigger_norm", ["delta_l2", "delta_linf"], ylabel="Trigger norm")
     tracker.add_plot_group(
         "trigger_alignment", ["cos_target", "cos_source", "cos_delta_to_init"], ylabel="Cosine similarity",
@@ -270,6 +270,21 @@ def run(experiment_name, module_name, **kwargs):
         )
     lambda_bd = args.get("lambda_bd", 1.0)
     lambda_joint = args.get("lambda_joint", 0.0)
+    # L_clean = -CE(clean_expert(triggered batch), y): maximizes a CLEAN model's loss on the triggered
+    # inputs, so the trigger only works through what the poisoned trajectory learns, not as a generic
+    # adversarial perturbation. clean_expert_path: state_dict of the same architecture trained on a
+    # healthy dataset (train_expert with budget = 0, its final_model_path copy). Read as-is, NOT through
+    # local_storage_path: it lives on the shared NFS home so that a job on any machine can load it.
+    lambda_clean = args.get("lambda_clean", 0.0)
+    track_clean = lambda_clean != 0
+    clean_expert_path = args.get("clean_expert_path", None)
+    # clean_loss_cap: per-row ceiling on the clean expert's CE, L_clean = -mean(min(CE_i, cap)). -CE has no floor,
+    # so without it the term grows without bound and can dominate; a row above the cap has no gradient. None = off.
+    clean_loss_cap = args.get("clean_loss_cap", None)
+    if clean_loss_cap is not None and clean_loss_cap <= 0:
+        raise ValueError(f"clean_loss_cap must be > 0, got {clean_loss_cap}")
+    if track_clean and clean_expert_path is None:
+        raise ValueError("lambda_clean != 0 requires clean_expert_path.")
     track_joint = lambda_joint != 0
     lambda_penalty = args.get("lambda_penalty", 0.0)
     lambda_delta = args.get("lambda_delta", 0.0)
@@ -431,6 +446,14 @@ def run(experiment_name, module_name, **kwargs):
 
     if lpips_model is not None:
         lpips_model = lpips_model.to(device)
+
+    clean_expert = None
+    if track_clean:
+        clean_expert = load_model(expert_model_flag, n_classes)
+        clean_expert.load_state_dict(torch.load(clean_expert_path, map_location=device))
+        clean_expert.eval()  # frozen: BN running stats, no dropout; only the input path carries gradient
+        for p_ in clean_expert.parameters():
+            p_.requires_grad_(False)
 
     mu = get_mu(dataset_flag, target_label, device, model_flag=expert_model_flag)
     mu_source = (
@@ -943,6 +966,7 @@ def run(experiment_name, module_name, **kwargs):
                 matching_term_list = []
                 L_bd_mean_list = []
                 L_joint_mean_list = []
+                L_clean_mean_list = []
                 L_lpips_mean_list = []
 
                 margin_list = []
@@ -971,6 +995,8 @@ def run(experiment_name, module_name, **kwargs):
 
                     L_joint_sum = torch.tensor(0.0, device=device)
                     n_joint_valid = 0
+                    L_clean_sum = torch.tensor(0.0, device=device)
+                    n_clean_valid = 0
                     L_lpips_sum = torch.tensor(0.0, device=device)
                     n_lpips_valid = 0
 
@@ -1070,6 +1096,19 @@ def run(experiment_name, module_name, **kwargs):
                                             poison_grad_chunks[i].append(g)
                                 L_bd_sum = L_bd_sum + L_bd_cid.detach()
                                 n_bd_valid += 1
+
+                                if track_clean:
+                                    # same rows and labels as L_bd; the minus sign is the regularizer
+                                    logits_clean = clean_expert(x_trig)
+                                    if clean_loss_cap is None:
+                                        L_clean_cid = -clf_loss(logits_clean, y_t[is_poisoned_dev])
+                                    else:
+                                        ce_rows = torch.nn.functional.cross_entropy(
+                                            logits_clean, y_t[is_poisoned_dev], reduction="none")
+                                        L_clean_cid = -ce_rows.clamp(max=clean_loss_cap).mean()
+                                    accumulate_trigger_grad(L_clean_cid, lambda_clean / n_checkpoints_per_step)
+                                    L_clean_sum = L_clean_sum + L_clean_cid.detach()
+                                    n_clean_valid += 1
                                 if do_balance:
                                     L_bd_live_total = L_bd_live_total + lambda_bd * L_bd_cid
 
@@ -1157,6 +1196,7 @@ def run(experiment_name, module_name, **kwargs):
                     matching_term_list.append((param_loss / param_dist).item() if param_dist.item() != 0 else 0.0)
                     L_bd_mean_list.append((L_bd_sum / n_bd_valid).item() if n_bd_valid > 0 else 0.0)
                     L_joint_mean_list.append((L_joint_sum / n_joint_valid).item() if n_joint_valid > 0 else 0.0)
+                    L_clean_mean_list.append((L_clean_sum / n_clean_valid).item() if n_clean_valid > 0 else 0.0)
                     L_lpips_mean_list.append((L_lpips_sum / n_lpips_valid).item() if n_lpips_valid > 0 else 0.0)
                     margin_list.append(margin_sum / n_bd_valid if n_bd_valid > 0 else torch.tensor(0.0, device=device))
                     margin_raw_mean_list.append((margin_raw_sum / n_bd_valid).item() if n_bd_valid > 0 else 0.0)
@@ -1286,6 +1326,7 @@ def run(experiment_name, module_name, **kwargs):
 
                 L_bd_mean = float(np.mean(L_bd_mean_list))
                 L_joint_mean = float(np.mean(L_joint_mean_list))
+                L_clean_mean = float(np.mean(L_clean_mean_list))
                 L_lpips_mean = float(np.mean(L_lpips_mean_list))
                 matching_term = float(np.mean(matching_term_list))
 
@@ -1352,6 +1393,7 @@ def run(experiment_name, module_name, **kwargs):
                     "matching_term": matching_term,
                     "L_bd_mean": L_bd_mean,
                     "L_joint_mean": L_joint_mean,
+                    "L_clean_mean": L_clean_mean,
                     "L_lpips_mean": L_lpips_mean,
                     "expert_asr": asr_mean,
                     "expert_asr_frozen": asr_frozen_mean,
@@ -1401,6 +1443,7 @@ def run(experiment_name, module_name, **kwargs):
                     "match": f"{matching_term:.4g}" if attack in ["backdoor"] else "N/A",
                     "L_bd": f"{L_bd_mean:.4g}",
                     "L_joint": f"{L_joint_mean:.4g}",
+                    "L_clean": f"{L_clean_mean:.4g}",
                     "expert_asr": f"{asr_mean:.4g}",
                     "asr_frozen": f"{asr_frozen_mean:.4g}",
                     "cos_init": f"{cos_to_init:.4g}",
@@ -1434,6 +1477,9 @@ def run(experiment_name, module_name, **kwargs):
     np.save(output_dir + "true.npy", y_true)
     np.save(output_dir + "losses.npy", losses)
 
+    if torch.cuda.is_available():
+        print(f"[DIAG gen] peak GPU memory allocated: {torch.cuda.max_memory_allocated() / 2**20:.0f} MiB "
+              f"(lambda_clean={lambda_clean}, clean_loss_cap={clean_loss_cap})", flush=True)
     tracker.finalize()
 
     if metrics_log_path:

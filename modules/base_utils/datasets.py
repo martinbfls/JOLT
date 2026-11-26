@@ -801,7 +801,8 @@ def get_matching_datasets(
             f"but only {len(candidate_inds)} eligible samples are available."
         )
 
-    poison_inds = candidate_inds[-n_poisons_train:]
+    # (not candidate_inds[-n:]: with n == 0 that is the WHOLE array, i.e. budget=0 would poison everything)
+    poison_inds = candidate_inds[len(candidate_inds) - n_poisons_train:]
 
     # Dataset used for distillation.
     distill_dataset = Subset(

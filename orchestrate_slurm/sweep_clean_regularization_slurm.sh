@@ -1,0 +1,131 @@
+#!/bin/bash
+###
+# sweep_clean_regularization_slurm.sh
+#
+# E4 + tone-curve trigger with the GEN regularizer L_clean = -CE(clean_expert(triggered batch), y),
+# at several weights lambda_clean, each deployed federated (multikrum 3vs7) on every budget.
+#
+# Every cell REUSES the reference cell's poisoned expert (CHECKPOINT_TAG=$REF_TAG) and its `seed`,
+# so a cell differs from the reference by lambda_clean only; the reference is the lambda_clean=0 point.
+#
+#   CLEAN EXPERT (train_expert, budget = 0, once per seed)
+#        |  final_model.pth on the shared NFS path (readable from any machine)
+#        +--> per lambda_clean: GEN (E4 + tone) -> FED_GEN -> FEDERATED FLIPS -> FEDERATED USER x budgets
+#
+# No centralized branch (SKIP_CENTRALIZED=1). The GEN jobs go to the machines holding the reference
+# expert (checkpoint affinity), the clean expert to any machine.
+#
+# DRY_RUN defaults to 1: only configs are (re)written and the plan printed, nothing is submitted.
+#   ./orchestrate_slurm/sweep_clean_regularization_slurm.sh                    # preview
+#   DRY_RUN=0 EXECUTOR=nfs NFS_MACHINES_FILE=... ./orchestrate_slurm/sweep_clean_regularization_slurm.sh
+###
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BASE_DIR="${BASE_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+export BASE_DIR
+cd "$BASE_DIR"
+
+DRY_RUN="${DRY_RUN:-1}"
+# DOWNSTREAM_ONLY=1: the clean expert and the GEN already ran -- resubmit only viz/FED_GEN/flips/users.
+DOWNSTREAM_ONLY="${DOWNSTREAM_ONLY:-0}"
+# CLEAN_LOSS_CAPS="1 2.3 5": one cell per (lambda_clean, cap), L_clean = -mean(min(CE_i, cap)); empty = plain -CE.
+# REUSE_CLEAN_EXPERT=1: the healthy expert already trained (shared final_model.pth): do not retrain it.
+read -ra CAPS <<< "${CLEAN_LOSS_CAPS:-}"
+[ ${#CAPS[@]} -eq 0 ] && CAPS=("")
+REUSE_CLEAN_EXPERT="${REUSE_CLEAN_EXPERT:-0}"
+REF_TAG="${REF_TAG:-hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone}"
+read -ra LAMBDAS <<< "${LAMBDA_CLEAN_VALUES:-0.01 0.1 1}"
+read -ra SEEDS_ARR <<< "${SEEDS:-0}"
+MODEL_FLAG="${MODEL_FLAG:-r32p}"
+DATASET="${DATASET:-cifar}"
+BUDGETS_ALL="${BUDGETS:-0 150 300 500 1000 2000 2500 5000}"
+CLEAN_TAG="${CLEAN_TAG:-${REF_TAG}_clean_expert}"
+
+sanitize() { echo "$1" | tr '.' 'p' | tr -d '-'; }
+
+# Settings of the reference cell (read off its generated configs; gen_configs.py defaults cover the rest,
+# checked by diffing the generated GEN config against the reference's).
+export TRIGGER_TYPE=hybrid EPSILON=0.0627 WARP_S=2.0 WARP_K=8
+export LAMBDA_BD=1.0 LAMBDA_JOINT=1.0 LAMBDA_LPIPS=0.0
+export PHOTO_CONTRAST=0.1 PHOTO_BRIGHTNESS=0.03 PHOTO_LOCAL_CONTRAST=0.1 PHOTO_LOCAL_BRIGHTNESS=0.03
+export COLOR_MIX=0.025 KERNEL_BUDGET=0.15 TONE_BUDGET=0.04
+export EXPERT_EPOCHS=20 EXPERT_MILESTONES="7 15"
+
+REF_BASE="experiments/federated_experiments/threat_model_direct_trigger_joint_${REF_TAG}"
+CLEAN_BASE="experiments/federated_experiments/threat_model_direct_trigger_joint_${CLEAN_TAG}"
+
+echo "[SWEEP] reference=$REF_TAG  lambda_clean: ${LAMBDAS[*]}  seeds: ${SEEDS_ARR[*]}  budgets: $BUDGETS_ALL"
+echo "[SWEEP] federated multikrum 3vs7 only; DRY_RUN=$DRY_RUN"
+
+# sweep_clean_regularization needs the reference cell's own seed and its poisoned expert's config
+for seed in "${SEEDS_ARR[@]}"; do
+    ref_cfg="$REF_BASE/$MODEL_FLAG/$DATASET/1vs0/mean/seed$seed/gen_labels_trigger_joint/config.toml"
+    [ -f "$ref_cfg" ] || { echo "[ABORT] reference GEN config missing: $ref_cfg" >&2; exit 1; }
+done
+
+if [ "$DRY_RUN" != "1" ]; then
+    # shellcheck source=slurm_lib.sh
+    source "$SCRIPT_DIR/slurm_lib.sh"
+    preflight_slurm || exit 1
+fi
+
+for seed in "${SEEDS_ARR[@]}"; do
+    ref_cfg="$REF_BASE/$MODEL_FLAG/$DATASET/1vs0/mean/seed$seed/gen_labels_trigger_joint/config.toml"
+    rng_seed=$(sed -n 's/^seed = \([0-9]*\)$/\1/p' "$ref_cfg" | head -1)
+    [ -n "$rng_seed" ] || { echo "[ABORT] no seed in $ref_cfg" >&2; exit 1; }
+    echo "[SWEEP] seed $seed: reference rng seed $rng_seed"
+
+    # 1. the healthy expert: config now, one train_expert job
+    gen_clean=(python -m modules.generate_labels_trigger_joint.gen_configs --clean-expert-cell
+               --exp-base-tag "$CLEAN_TAG" --model-flag "$MODEL_FLAG" --dataset "$DATASET" --seed "$seed"
+               --expert-epochs "$EXPERT_EPOCHS" --expert-milestones $EXPERT_MILESTONES --rng-seed "$rng_seed")
+    [ "$DRY_RUN" = "1" ] && gen_clean+=(--dry-run)
+    if [ "$DOWNSTREAM_ONLY" = "1" ] || [ "$REUSE_CLEAN_EXPERT" = "1" ]; then
+        gen_clean+=(--dry-run)   # path only, never rewrite the config of an expert that already ran
+    fi
+    clean_out=$("${gen_clean[@]}")
+    echo "$clean_out"
+    clean_model_path=$(sed -n 's/^final_model.pth: //p' <<< "$clean_out")
+
+    extra_dep=""
+    if [ "$DOWNSTREAM_ONLY" = "1" ]; then
+        echo "[SWEEP] DOWNSTREAM_ONLY: clean expert and GEN not resubmitted"
+    elif [ "$REUSE_CLEAN_EXPERT" = "1" ]; then
+        [ -f "$clean_model_path" ] || { echo "[ABORT] REUSE_CLEAN_EXPERT=1 but $clean_model_path is missing" >&2; exit 1; }
+        echo "[SWEEP] reusing the clean expert: $clean_model_path"
+    elif [ "$DRY_RUN" != "1" ]; then
+        CLEAN_JOBS=("python run_experiment.py federated_experiments/threat_model_direct_trigger_joint_${CLEAN_TAG}/train_expert/${MODEL_FLAG}_clean_${CLEAN_TAG}/seed${seed}|${CLEAN_TAG}_expert_${MODEL_FLAG}_seed${seed}")
+        TIME_PER_TASK="${EXPERT_TIME:-0-02:00:00}"
+        submit_job_pool_slurm CLEAN_JOBS "${CLEAN_TAG}_expert_seed${seed}" "" || exit 1
+        clean_barrier=$(submit_barrier_slurm "${CLEAN_TAG}_barrier_expert_seed${seed}" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
+        extra_dep="afterok:$clean_barrier"
+        echo "[SWEEP] clean expert submitted -> barrier $clean_barrier"
+    else
+        echo "[SWEEP] DRY_RUN: would submit the clean expert job, then the GEN cells below behind its barrier"
+    fi
+
+    # 2. one cell per lambda_clean
+    for lam in "${LAMBDAS[@]}"; do
+      for cap in "${CAPS[@]}"; do
+        tag="${REF_TAG}_clean$(sanitize "$lam")"
+        [ -n "$cap" ] && tag="${tag}_cap$(sanitize "$cap")"
+        echo "[SWEEP] cell lambda_clean=$lam cap=${cap:-none} seed=$seed -> VARIANT_TAG=$tag"
+        VARIANT_TAG="$tag" CHECKPOINT_TAG="$REF_TAG" SEED="$seed" RNG_SEED="$rng_seed" \
+        LAMBDA_CLEAN="$lam" CLEAN_LOSS_CAP="$cap" CLEAN_EXPERT_PATH="$clean_model_path" EXTRA_GEN_DEP="$extra_dep" SKIP_GEN="$DOWNSTREAM_ONLY" \
+        GEN_ONLY="${GEN_ONLY:-0}" SKIP_CENTRALIZED=1 BUDGETS="$BUDGETS_ALL" DRY_RUN="$DRY_RUN" \
+        MODEL_FLAG="$MODEL_FLAG" DATASET="$DATASET" \
+            "$SCRIPT_DIR/run_warp_test_vs_multikrum_slurm.sh"
+      done
+    done
+done
+
+echo "[SWEEP] done (DRY_RUN=$DRY_RUN). Results, per cell and budget:"
+for lam in "${LAMBDAS[@]}"; do
+  for cap in "${CAPS[@]}"; do
+    t="${REF_TAG}_clean$(sanitize "$lam")"; [ -n "$cap" ] && t="${t}_cap$(sanitize "$cap")"
+    echo "  experiments/federated_experiments/threat_model_direct_trigger_joint_${t}/$MODEL_FLAG/$DATASET/1vs0/mean/seed<S>/multikrum_3vs7/train_user_<budget>/logs/federated_train_user_metrics.json"
+  done
+done
+echo "  reference: $REF_BASE/.../multikrum_3vs7/train_user_<budget>/logs/federated_train_user_metrics.json"
