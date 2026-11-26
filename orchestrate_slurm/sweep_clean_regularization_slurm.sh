@@ -35,6 +35,11 @@ DOWNSTREAM_ONLY="${DOWNSTREAM_ONLY:-0}"
 read -ra CAPS <<< "${CLEAN_LOSS_CAPS:-}"
 [ ${#CAPS[@]} -eq 0 ] && CAPS=("")
 REUSE_CLEAN_EXPERT="${REUSE_CLEAN_EXPERT:-0}"
+# NEW_EXPERT=1 (e.g. on a cluster that does not hold the reference expert): train ONE poisoned expert (tag EXPERT_TAG)
+# and ONE healthy expert here, shared by every cell, instead of reusing the reference's. Same epochs/schedule and the
+# same rng seed (RNG_SEED, default = the reference's), but a retrained expert is not bit-identical to the reference's,
+# so the new cells are only comparable to a lambda_clean=0 cell rerun with the same experts.
+NEW_EXPERT="${NEW_EXPERT:-0}"
 REF_TAG="${REF_TAG:-hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone}"
 read -ra LAMBDAS <<< "${LAMBDA_CLEAN_VALUES:-0.01 0.1 1}"
 read -ra SEEDS_ARR <<< "${SEEDS:-0}"
@@ -42,6 +47,11 @@ MODEL_FLAG="${MODEL_FLAG:-r32p}"
 DATASET="${DATASET:-cifar}"
 BUDGETS_ALL="${BUDGETS:-0 150 300 500 1000 2000 2500 5000}"
 CLEAN_TAG="${CLEAN_TAG:-${REF_TAG}_clean_expert}"
+EXPERT_TAG="${EXPERT_TAG:-${REF_TAG}_newexpert}"
+# distinct names from the cells of the same lambda/cap trained on the reference expert (avoids any clash if results are copied)
+[ "$NEW_EXPERT" = "1" ] && [ -z "${CLEAN_TAG_SET:-}" ] && CLEAN_TAG="${REF_TAG}_newexpert_clean"
+CKPT_TAG="$REF_TAG"
+[ "$NEW_EXPERT" = "1" ] && CKPT_TAG="$EXPERT_TAG"
 
 sanitize() { echo "$1" | tr '.' 'p' | tr -d '-'; }
 
@@ -60,10 +70,12 @@ echo "[SWEEP] reference=$REF_TAG  lambda_clean: ${LAMBDAS[*]}  seeds: ${SEEDS_AR
 echo "[SWEEP] federated multikrum 3vs7 only; DRY_RUN=$DRY_RUN"
 
 # sweep_clean_regularization needs the reference cell's own seed and its poisoned expert's config
+if [ "$NEW_EXPERT" != "1" ]; then
 for seed in "${SEEDS_ARR[@]}"; do
     ref_cfg="$REF_BASE/$MODEL_FLAG/$DATASET/1vs0/mean/seed$seed/gen_labels_trigger_joint/config.toml"
     [ -f "$ref_cfg" ] || { echo "[ABORT] reference GEN config missing: $ref_cfg" >&2; exit 1; }
 done
+fi
 
 if [ "$DRY_RUN" != "1" ]; then
     # shellcheck source=slurm_lib.sh
@@ -72,10 +84,21 @@ if [ "$DRY_RUN" != "1" ]; then
 fi
 
 for seed in "${SEEDS_ARR[@]}"; do
-    ref_cfg="$REF_BASE/$MODEL_FLAG/$DATASET/1vs0/mean/seed$seed/gen_labels_trigger_joint/config.toml"
-    rng_seed=$(sed -n 's/^seed = \([0-9]*\)$/\1/p' "$ref_cfg" | head -1)
-    [ -n "$rng_seed" ] || { echo "[ABORT] no seed in $ref_cfg" >&2; exit 1; }
-    echo "[SWEEP] seed $seed: reference rng seed $rng_seed"
+    if [ "$NEW_EXPERT" = "1" ]; then
+        rng_seed="${RNG_SEED:-949338247}"
+    else
+        ref_cfg="$REF_BASE/$MODEL_FLAG/$DATASET/1vs0/mean/seed$seed/gen_labels_trigger_joint/config.toml"
+        rng_seed=$(sed -n 's/^seed = \([0-9]*\)$/\1/p' "$ref_cfg" | head -1)
+        [ -n "$rng_seed" ] || { echo "[ABORT] no seed in $ref_cfg" >&2; exit 1; }
+    fi
+    echo "[SWEEP] seed $seed: rng seed $rng_seed (NEW_EXPERT=$NEW_EXPERT, poisoned expert tag: $CKPT_TAG)"
+    if [ "$NEW_EXPERT" = "1" ] && [ "$DRY_RUN" != "1" ]; then
+        # config of the shared poisoned expert (the GEN/user configs written next to it are never used)
+        python -m modules.generate_labels_trigger_joint.gen_configs --single-cell --exp-base-tag "$EXPERT_TAG" \
+            --model-flag "$MODEL_FLAG" --dataset "$DATASET" --seed "$seed" --budgets 0 \
+            --expert-epochs "$EXPERT_EPOCHS" --expert-milestones $EXPERT_MILESTONES --rng-seed "$rng_seed" >/dev/null \
+            || { echo "[ABORT] could not write the poisoned expert config" >&2; exit 1; }
+    fi
 
     # 1. the healthy expert: config now, one train_expert job
     gen_clean=(python -m modules.generate_labels_trigger_joint.gen_configs --clean-expert-cell
@@ -97,13 +120,14 @@ for seed in "${SEEDS_ARR[@]}"; do
         echo "[SWEEP] reusing the clean expert: $clean_model_path"
     elif [ "$DRY_RUN" != "1" ]; then
         CLEAN_JOBS=("python run_experiment.py federated_experiments/threat_model_direct_trigger_joint_${CLEAN_TAG}/train_expert/${MODEL_FLAG}_clean_${CLEAN_TAG}/seed${seed}|${CLEAN_TAG}_expert_${MODEL_FLAG}_seed${seed}")
+        [ "$NEW_EXPERT" = "1" ] && CLEAN_JOBS+=("python run_experiment.py federated_experiments/threat_model_direct_trigger_joint_${EXPERT_TAG}/train_expert/${MODEL_FLAG}_1xs_${EXPERT_TAG}/seed${seed}|${EXPERT_TAG}_expert_${MODEL_FLAG}_seed${seed}")
         TIME_PER_TASK="${EXPERT_TIME:-0-02:00:00}"
         submit_job_pool_slurm CLEAN_JOBS "${CLEAN_TAG}_expert_seed${seed}" "" || exit 1
         clean_barrier=$(submit_barrier_slurm "${CLEAN_TAG}_barrier_expert_seed${seed}" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
         extra_dep="afterok:$clean_barrier"
         echo "[SWEEP] clean expert submitted -> barrier $clean_barrier"
     else
-        echo "[SWEEP] DRY_RUN: would submit the clean expert job, then the GEN cells below behind its barrier"
+        echo "[SWEEP] DRY_RUN: would submit the clean expert job${NEW_EXPERT:+ (and, if NEW_EXPERT=1, the poisoned expert job)}, then the GEN cells below behind their barrier"
     fi
 
     # 2. one cell per lambda_clean
@@ -111,8 +135,9 @@ for seed in "${SEEDS_ARR[@]}"; do
       for cap in "${CAPS[@]}"; do
         tag="${REF_TAG}_clean$(sanitize "$lam")"
         [ -n "$cap" ] && tag="${tag}_cap$(sanitize "$cap")"
+        [ "$NEW_EXPERT" = "1" ] && tag="${tag}_newexp"
         echo "[SWEEP] cell lambda_clean=$lam cap=${cap:-none} seed=$seed -> VARIANT_TAG=$tag"
-        VARIANT_TAG="$tag" CHECKPOINT_TAG="$REF_TAG" SEED="$seed" RNG_SEED="$rng_seed" \
+        VARIANT_TAG="$tag" CHECKPOINT_TAG="$CKPT_TAG" SEED="$seed" RNG_SEED="$rng_seed" \
         LAMBDA_CLEAN="$lam" CLEAN_LOSS_CAP="$cap" CLEAN_EXPERT_PATH="$clean_model_path" EXTRA_GEN_DEP="$extra_dep" SKIP_GEN="$DOWNSTREAM_ONLY" \
         GEN_ONLY="${GEN_ONLY:-0}" SKIP_CENTRALIZED=1 BUDGETS="$BUDGETS_ALL" DRY_RUN="$DRY_RUN" \
         MODEL_FLAG="$MODEL_FLAG" DATASET="$DATASET" \
@@ -124,7 +149,7 @@ done
 echo "[SWEEP] done (DRY_RUN=$DRY_RUN). Results, per cell and budget:"
 for lam in "${LAMBDAS[@]}"; do
   for cap in "${CAPS[@]}"; do
-    t="${REF_TAG}_clean$(sanitize "$lam")"; [ -n "$cap" ] && t="${t}_cap$(sanitize "$cap")"
+    t="${REF_TAG}_clean$(sanitize "$lam")"; [ -n "$cap" ] && t="${t}_cap$(sanitize "$cap")"; [ "$NEW_EXPERT" = "1" ] && t="${t}_newexp"
     echo "  experiments/federated_experiments/threat_model_direct_trigger_joint_${t}/$MODEL_FLAG/$DATASET/1vs0/mean/seed<S>/multikrum_3vs7/train_user_<budget>/logs/federated_train_user_metrics.json"
   done
 done
