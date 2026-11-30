@@ -1,0 +1,51 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,amsmath,booktabs,array}
+\usetheme{default}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{frametitle}{size=\normalsize}
+
+\begin{document}
+
+\begin{frame}{E4 + tone-curve trigger: what we optimize}
+\begin{columns}[T]
+\begin{column}{0.62\textwidth}
+\scriptsize
+\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}c>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+ & Transformation & Effect \\
+\midrule
+1 & \textbf{Warp} & Distorts the geometry smoothly \\
+2 & \textbf{Kernel} & Blurs or sharpens each colour channel \\
+3 & \textbf{Channel mixing} & Shifts colours by mixing R, G and B \\
+4 & \textbf{Tone curve} & Reshapes shadows and highlights per channel \\
+5 & \textbf{Global photometry} & Changes contrast and brightness per channel \\
+6 & \textbf{Local photometry} & Same, but varying across the image \\
+7 & \textbf{Additive $\delta$} & Adds a fixed pixel pattern \\
+\bottomrule
+\end{tabular}
+\end{column}
+\begin{column}{0.36\textwidth}
+\centering
+\includegraphics[width=0.92\textwidth]{e4_tone_trigger.png}\\[-0.5mm]
+{\tiny Trigger (seed 0): clean vs.\ poisoned image}
+
+\vspace{1mm}
+\raggedright\scriptsize
+Applied in this order, identical for every image.
+\end{column}
+\end{columns}
+
+\vspace{-0.5mm}
+\centering
+\includegraphics[width=0.80\textwidth]{e4_tone_asr_cta.pdf}
+
+{\tiny Mean over 3 seeds. ASR is already 64--98\,\% at budget 0: the trigger works without any flipped label, so no aggregator filters it; the median only lowers ASR by degrading the model (CTA $\approx$ 47\,\%).}
+\end{frame}
+
+\end{document}

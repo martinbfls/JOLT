@@ -14,7 +14,8 @@
 # run_warp_test_vs_multikrum_slurm.sh, which is what originally generates a
 # cell).
 #
-# Layout assumed (gen_configs.py --deploy-federated, --exp-base-tag=VARIANT_TAG):
+# Job names (hence log files) carry DEPLOY_AGG_METHOD, so several aggregators deployed on the same cells never
+# share a log. Layout assumed (gen_configs.py --deploy-federated, --exp-base-tag=VARIANT_TAG):
 #   experiments/federated_experiments/threat_model_direct_trigger_joint_<VARIANT_TAG>/
 #       <MODEL_FLAG>/<DATASET>/1vs0/mean/seed<SEED>/
 #           gen_labels_trigger_joint/trigger/...                              (reused, must already exist)
@@ -162,7 +163,7 @@ idx=0
 for tag in $VARIANT_TAGS; do
     for seed in $SEEDS; do
         FED_DEPLOY_REL="${FED_DEPLOY_RELS[$idx]}"
-        FLIPS_JOBS+=("python run_experiment.py $FED_DEPLOY_REL/select_flips|${tag}_fed_flips_${MODEL_FLAG}_${DATASET}_seed${seed}")
+        FLIPS_JOBS+=("python run_experiment.py $FED_DEPLOY_REL/select_flips|${tag}_${DEPLOY_AGG_METHOD}_fed_flips_${MODEL_FLAG}_${DATASET}_seed${seed}")
         idx=$((idx + 1))
     done
 done
@@ -177,7 +178,7 @@ for tag in $VARIANT_TAGS; do
     for seed in $SEEDS; do
         FED_DEPLOY_REL="${FED_DEPLOY_RELS[$idx]}"
         for budget in $BUDGETS; do
-            USER_JOBS+=("python run_experiment.py $FED_DEPLOY_REL/train_user_${budget}|${tag}_fed_user_${MODEL_FLAG}_${DATASET}_seed${seed}_${budget}")
+            USER_JOBS+=("python run_experiment.py $FED_DEPLOY_REL/train_user_${budget}|${tag}_${DEPLOY_AGG_METHOD}_fed_user_${MODEL_FLAG}_${DATASET}_seed${seed}_${budget}")
         done
         idx=$((idx + 1))
     done

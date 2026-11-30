@@ -1,0 +1,41 @@
+[
+ {
+  "cell": "hybrid_freq8_eps4_nowarp_lpips10_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_freq8_eps4_nowarp_lpips10_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 28.22365947265625,
+  "ssim": 0.9218391815185547,
+  "lpips": 0.0013396337926387786,
+  "color_shift_rgb": [
+   -0.00331,
+   -0.00361,
+   -0.00233
+  ]
+ },
+ {
+  "cell": "hybrid_freq8_eps4_warp_lpips10_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_freq8_eps4_warp_lpips10_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 18.37182587890625,
+  "ssim": 0.6632703674316406,
+  "lpips": 0.08711382484436035,
+  "color_shift_rgb": [
+   -0.0103,
+   -0.03077,
+   0.04609
+  ]
+ },
+ {
+  "cell": "hybrid_expr7_lpips10_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_expr7_lpips10_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 19.39547099609375,
+  "ssim": 0.6986072937011719,
+  "lpips": 0.039209014129638675,
+  "color_shift_rgb": [
+   -0.01202,
+   -0.01321,
+   0.0037
+  ]
+ }
+]

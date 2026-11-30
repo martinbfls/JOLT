@@ -24,6 +24,7 @@ from modules.base_utils.util import (
     get_train_info,
     needs_big_ims,
     slurmify_path,
+    local_storage_path,
 )
 from modules.base_utils.experiment_tracker import ExperimentTracker
 
@@ -55,10 +56,11 @@ def run(experiment_name, module_name, **kwargs):
     epochs = args.get("epochs", None)
     optim_kwargs = args.get("optim_kwargs", {})
     scheduler_kwargs = args.get("scheduler_kwargs", {})
-    output_dir = slurmify_path(args["output_dir"], slurm_id)
+    output_dir = local_storage_path(slurmify_path(args["output_dir"], slurm_id))
     budget = args.get("budget", None)
     seed = args.get("seed", None)
     track_eval = args.get("track_eval", True)
+    final_model_path = args.get("final_model_path", None)
     if seed is not None:
         random.seed(seed)
         np.random.seed(seed)
@@ -113,6 +115,15 @@ def run(experiment_name, module_name, **kwargs):
         ),
         epoch_callback=tracker.epoch_callback(),
     )
+
+    # The last state of the run, for consumers that need one finished model rather than the
+    # trajectory's checkpoints (e.g. generate_labels_trigger_joint's clean_expert_path).
+    torch.save(model.state_dict(), Path(output_dir) / "final_model.pth")
+    # Optional extra copy on a path read as-is (not machine-local): lets a job on ANY machine load
+    # this model, whereas output_dir may live on the one machine that trained it.
+    if final_model_path is not None:
+        Path(final_model_path).parent.mkdir(parents=True, exist_ok=True)
+        torch.save(model.state_dict(), final_model_path)
 
     print(f"[DIAG train_expert] done in {_time.time()-_t0:.1f}s", flush=True)
 

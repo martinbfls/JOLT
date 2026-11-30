@@ -1,0 +1,41 @@
+[
+ {
+  "cell": "hybrid_expr7_lpips3_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_expr7_lpips3_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 15.656613720703126,
+  "ssim": 0.5237437774658203,
+  "lpips": 0.18097541198730469,
+  "color_shift_rgb": [
+   -0.09717,
+   0.0993,
+   0.00822
+  ]
+ },
+ {
+  "cell": "hybrid_expr7hr_lpips1_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_expr7hr_lpips1_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 17.572176953125,
+  "ssim": 0.6936023376464844,
+  "lpips": 0.17985369033813475,
+  "color_shift_rgb": [
+   0.00635,
+   -0.10059,
+   0.0785
+  ]
+ },
+ {
+  "cell": "hybrid_expr7hr_lpips10_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_expr7hr_lpips10_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 18.9935564453125,
+  "ssim": 0.6556319488525391,
+  "lpips": 0.05415848693847656,
+  "color_shift_rgb": [
+   -0.01169,
+   0.00256,
+   -0.00732
+  ]
+ }
+]

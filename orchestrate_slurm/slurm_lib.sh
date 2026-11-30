@@ -386,6 +386,9 @@ fi
 
 # Belt and braces: do not depend on what 'conda activate' did to PATH.
 export PATH="$CONDA_ENV/bin:\$PATH"
+# Forwarded explicitly: jobs submitted through `ssh <host> sbatch` (maple) do not inherit this shell's env.
+${JOLT_DATALOADER_WORKERS:+export JOLT_DATALOADER_WORKERS=$JOLT_DATALOADER_WORKERS}
+${JOLT_DATALOADER_MP_CONTEXT:+export JOLT_DATALOADER_MP_CONTEXT=$JOLT_DATALOADER_MP_CONTEXT}
 
 # Fail loudly here rather than silently running the wrong interpreter.
 if [ "\$(command -v python)" != "$CONDA_ENV/bin/python" ]; then
@@ -508,3 +511,20 @@ submit_job_pool_slurm() {
     fi
     return 0
 }
+# ---------------------------------------------------------------------------
+# EXECUTOR=nfs runs the same campaign scripts on the NFS-shared student machines instead of
+# Slurm: orchestrate_student_machines/nfs_lib.sh redefines the submit functions above (see its
+# header). Unset or "slurm" (the default): nothing below changes anything.
+# ---------------------------------------------------------------------------
+EXECUTOR="${EXECUTOR:-slurm}"
+case "$EXECUTOR" in
+    slurm) ;;
+    nfs)
+        # shellcheck source=../orchestrate_student_machines/nfs_lib.sh
+        source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/orchestrate_student_machines/nfs_lib.sh"
+        ;;
+    *)
+        echo "[slurm_lib] unknown EXECUTOR='$EXECUTOR' (expected slurm or nfs)" >&2
+        exit 1
+        ;;
+esac

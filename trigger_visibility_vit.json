@@ -1,0 +1,15 @@
+[
+ {
+  "cell": "hybrid_eps0p0627_s2p0_photo_vit100ep",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_vit100ep/vit_tiny_cifar/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_vit_tiny_cifar_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 18.63993662109375,
+  "ssim": 0.7555566558837891,
+  "lpips": 0.148441365814209,
+  "color_shift_rgb": [
+   0.00392,
+   -0.02976,
+   -0.06448
+  ]
+ }
+]

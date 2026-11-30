@@ -1,0 +1,28 @@
+[
+ {
+  "cell": "hybrid_expr7_x1_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_expr7_x1_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 16.431453564453125,
+  "ssim": 0.610092807006836,
+  "lpips": 0.22277643508911132,
+  "color_shift_rgb": [
+   -0.03572,
+   0.08135,
+   -0.08398
+  ]
+ },
+ {
+  "cell": "hybrid_expr7_div3_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_expr7_div3_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 23.34138203125,
+  "ssim": 0.8626859985351563,
+  "lpips": 0.0760223274230957,
+  "color_shift_rgb": [
+   0.00545,
+   0.00055,
+   0.00106
+  ]
+ }
+]

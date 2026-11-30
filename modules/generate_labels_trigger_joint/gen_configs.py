@@ -24,7 +24,12 @@ from modules.base_utils.config_validation import (
 _RNG_SEED_CACHE = {}
 
 
+RNG_SEED_OVERRIDE = None  # --rng-seed: pin the written `seed`, to rerun a cell with exactly its original seed
+
+
 def draw_rng_seed(model_flag, path_seed):
+    if RNG_SEED_OVERRIDE is not None:
+        return RNG_SEED_OVERRIDE
     key = (model_flag, path_seed)
     if key not in _RNG_SEED_CACHE:
         _RNG_SEED_CACHE[key] = random.randint(0, 2**31 - 1)
@@ -49,12 +54,15 @@ SOURCE_LABEL = 9
 TARGET_LABEL = 4
 
 # This module's own default; a cross-module comparison must set both generators the same way.
-CHECKPOINT_SAMPLING = "biased"
+# "uniform": every outer step draws its expert checkpoints uniformly over the WHOLE trajectory
+# (epochs 1..EPOCHS_EXPERT, see expert_config's max below), not biased toward its start.
+CHECKPOINT_SAMPLING = "uniform"
 INDIRECT_MODULE_CHECKPOINT_SAMPLING = "uniform"
 
 ALPHA_CKPT = 0.01
 TRAIN_PCT = 1.0
-EPOCHS_EXPERT = 20
+# The full schedule (lr milestones [75, 125]), for the clean expert and every retraining round alike.
+EPOCHS_EXPERT = 200
 CHECKPOINT_ITERS = 50
 N_ITERATIONS = 25
 
@@ -62,6 +70,10 @@ N_ITERATIONS = 25
 # expert against the current trigger for EXPERT_RETRAIN_EPOCHS epochs. 0 disables entirely.
 EXPERT_RETRAIN_INTERVAL = 1
 EXPERT_RETRAIN_EPOCHS = EPOCHS_EXPERT
+# LR milestones of the clean expert and every retraining round (the user/victim training keeps
+# MILESTONE). None = MILESTONE's, which at fewer than 75 epochs never drops the LR: override it
+# together with the epoch count (--expert-epochs/--expert-milestones).
+EXPERT_MILESTONES = None
 EXPERT_RETRAIN_CHECKPOINT_ITERS = CHECKPOINT_ITERS
 
 # Every batch-step averages the matching/gradient-mismatch terms over this many distinct
@@ -102,6 +114,39 @@ TRIGGER_TYPE = "additive"
 WARP_K = 4
 WARP_S = 1.0
 LR_WARP = 0.1
+# Photometric half of the hybrid trigger (per-channel contrast gain 1+a, |a| <= PHOTO_CONTRAST, and
+# brightness shift b, |b| <= PHOTO_BRIGHTNESS, between the warp and the additive delta). Both 0 =
+# off: the configs are then written without these keys, byte-identical to before.
+PHOTO_CONTRAST = 0.0
+PHOTO_BRIGHTNESS = 0.0
+LR_PHOTO = 0.01
+# Extra expressive transformations of the hybrid trigger (each a box-bounded deviation from the identity,
+# see apply_trigger_raw; 0 = off, configs then unchanged): spatially varying contrast/brightness on a
+# PHOTO_LOCAL_GRID x PHOTO_LOCAL_GRID grid, a COLOR_MIX channel-mixing matrix and a 3x3
+# per-channel KERNEL_BUDGET blur/sharpen kernel; all share LR_EXT. Composition: warp -> kernel ->
+# color_mix -> photo -> photo_local -> + delta.
+PHOTO_LOCAL_GRID = 4
+PHOTO_LOCAL_CONTRAST = 0.0
+PHOTO_LOCAL_BRIGHTNESS = 0.0
+COLOR_MIX = 0.0
+KERNEL_BUDGET = 0.0
+LR_EXT = 0.01
+# Four more (see apply_trigger_raw): a global affine transform (AFFINE_BUDGET on each of 6 deviations), a
+# per-channel chromatic-aberration field (CHROMA_BUDGET pixels, CHROMA_GRID^2 cells), a per-channel tone
+# curve (TONE_BUDGET on each of TONE_KNOTS knots) and an illumination gain (VIGNETTE_BUDGET on 4 coefficients
+# per channel). Budgets sized so each one's worst-case image change is ~0.035, like the photometric half.
+AFFINE_BUDGET = 0.0
+CHROMA_BUDGET = 0.0
+CHROMA_GRID = 4
+TONE_BUDGET = 0.0
+TONE_KNOTS = 8
+VIGNETTE_BUDGET = 0.0
+# Frequency-domain chrominance perturbation (see apply_freq): orthonormal 2D DCT coefficients of the Cb/Cr change,
+# each |coef| <= FREQ_BUDGET, only in the band FREQ_LO <= u + v <= FREQ_HI (the zero frequency, a global tint, is
+# never allowed). 0 = off. With n coefficients at the budget, the RMS chroma change is FREQ_BUDGET * sqrt(n / (H W)).
+FREQ_BUDGET = 0.0
+FREQ_LO = 8
+FREQ_HI = 62
 
 LAMBDA_GRADMATCH = 1.0
 GRADMATCH_EPS = 1e-8
@@ -115,15 +160,27 @@ DETACH_PARAM_DIST = False  # if true, param_dist is detached in mtt_term_k's den
 # see schemas/federated_train_user.toml. Changes every federated number: do not mix within a campaign.
 SPLIT_BATCH_ACROSS_WORKERS = False
 
-LEARNING_RATE = {"r32p": 0.1, "r18": 0.1, "vgg": 0.01}
-WEIGHT_DECAY = {"r32p": 2e-4, "r18": 2e-4, "vgg": 2e-4}
-MILESTONE = {"r32p": [75, 125], "r18": [75, 125], "vgg": [125]}
+# vit_tiny_cifar (from scratch, SGD): lr 0.01 measured best of {0.01, 0.03, 0.1} on CIFAR-10 (81.4% at 100
+# epochs, drops 50/75). Its user training keeps the default 200 epochs, hence drops at 100/150; give its
+# experts --expert-epochs 100 --expert-milestones 50 75.
+LEARNING_RATE = {"r32p": 0.1, "r18": 0.1, "vgg": 0.01, "vit_tiny_cifar": 0.01}
+WEIGHT_DECAY = {"r32p": 2e-4, "r18": 2e-4, "vgg": 2e-4, "vit_tiny_cifar": 2e-4}
+MILESTONE = {"r32p": [75, 125], "r18": [75, 125], "vgg": [125], "vit_tiny_cifar": [100, 150]}
 
 CLUSTER_ROOT = "."
 
 EXP_BASE = Path("experiments/federated_experiments/threat_model_direct_trigger_joint").resolve()
 
 MODULE_NAME = "generate_labels_trigger_joint"
+
+# L_clean = -CE(clean_expert(triggered batch), y), see run_module.py. 0 = off (configs unchanged).
+LAMBDA_CLEAN = 0.0
+CLEAN_EXPERT_PATH = None
+CLEAN_LOSS_CAP = None  # per-row ceiling on the clean expert's CE (None = plain -CE)
+# Hinge on cos(mean change of the WHOLE trigger, mu_target - mu_source), see run_module.py. 0 = off (configs unchanged).
+LAMBDA_PENALTY_FULL = 0.0
+# Colour-neutrality term (global per-channel colour shift of the whole trigger), see run_module.py. 0 = off.
+LAMBDA_COLOR = 0.0
 
 # Trigger image shape used for the delta_min feasibility check -- only the small (32x32)
 # datasets are supported here (needs_big_ims models/datasets would need a different shape;
@@ -211,11 +268,12 @@ expert_retrain_scheduler_kwargs = {{milestones = {milestones}, gamma = 0.1}}
 seed = {rng_seed}
 
 n_checkpoints_per_step = {n_checkpoints_per_step}
+resume_state_path = "{cell_dir}/resume/state.pt"
 {wandb_block_module}
 [generate_labels_trigger_joint.expert_config]
 experts = 1
 min = 0
-max = 20
+max = {expert_max_epoch}
 trajectories = [50, 100, 150, 200]
 
 [generate_labels_trigger_joint.attack_config]
@@ -263,6 +321,83 @@ def trigger_output_path(module_dir, model_flag, dataset, num_poisoned, num_hones
 
 def cell_name(model_flag, dataset, agg_method, seed):
     return f"{model_flag}/{dataset}/{NUM_POISONED}vs{NUM_HONESTS}/{agg_method}/seed{seed}"
+
+
+def _with_photo(content, photo_contrast, photo_brightness, lr_photo):
+    """Adds the photometric keys after `lr_warp` in a generated generate_labels_trigger_joint config.
+    Both budgets at 0 (off) leave the config untouched, so non-photometric configs are unchanged."""
+    if not (photo_contrast or photo_brightness):
+        return content
+    marker = "lr_warp = "
+    start = content.index(marker)
+    end = content.index("\n", start) + 1
+    block = (f"photo_contrast = {photo_contrast}\n"
+             f"photo_brightness = {photo_brightness}\n"
+             f"lr_photo = {lr_photo}\n")
+    return content[:end] + block + content[end:]
+
+
+def _with_penfull(content):
+    """Adds lambda_penalty_full / lambda_color after `lambda_lpips`; both 0 leaves the config untouched."""
+    block = ""
+    if LAMBDA_PENALTY_FULL:
+        block += f"lambda_penalty_full = {LAMBDA_PENALTY_FULL}\n"
+    if LAMBDA_COLOR:
+        block += f"lambda_color = {LAMBDA_COLOR}\n"
+    if not block:
+        return content
+    marker = "lambda_lpips = "
+    end = content.index("\n", content.index(marker)) + 1
+    return content[:end] + block + content[end:]
+
+
+def _with_clean(content):
+    """Adds lambda_clean/clean_expert_path after `lambda_lpips`. LAMBDA_CLEAN == 0 leaves the config untouched.
+    Also adds lambda_penalty_full (_with_penfull), which rides on the same insertion point."""
+    content = _with_penfull(content)
+    if not LAMBDA_CLEAN:
+        return content
+    if CLEAN_EXPERT_PATH is None:
+        raise ValueError("--lambda-clean needs --clean-expert-path")
+    marker = "lambda_lpips = "
+    start = content.index(marker)
+    end = content.index("\n", start) + 1
+    block = f"lambda_clean = {LAMBDA_CLEAN}\nclean_expert_path = \"{CLEAN_EXPERT_PATH}\"\n"
+    if CLEAN_LOSS_CAP is not None:
+        block += f"clean_loss_cap = {CLEAN_LOSS_CAP}\n"
+    return content[:end] + block + content[end:]
+
+
+def _with_ext(content):
+    """Adds the extra-transformation keys (module globals PHOTO_LOCAL_*/COLOR_MIX/KERNEL_BUDGET/LR_EXT)
+    after `lr_warp`. All budgets at 0 (off) leave the config untouched."""
+    if not (PHOTO_LOCAL_CONTRAST or PHOTO_LOCAL_BRIGHTNESS or COLOR_MIX or KERNEL_BUDGET
+            or AFFINE_BUDGET or CHROMA_BUDGET or TONE_BUDGET or VIGNETTE_BUDGET or FREQ_BUDGET):
+        return content
+    marker = "lr_warp = "
+    start = content.index(marker)
+    end = content.index("\n", start) + 1
+    block = ""
+    if PHOTO_LOCAL_CONTRAST or PHOTO_LOCAL_BRIGHTNESS:
+        block += (f"photo_local_grid = {PHOTO_LOCAL_GRID}\n"
+                  f"photo_local_contrast = {PHOTO_LOCAL_CONTRAST}\n"
+                  f"photo_local_brightness = {PHOTO_LOCAL_BRIGHTNESS}\n")
+    if COLOR_MIX:
+        block += f"color_mix = {COLOR_MIX}\n"
+    if KERNEL_BUDGET:
+        block += f"kernel_budget = {KERNEL_BUDGET}\n"
+    if AFFINE_BUDGET:
+        block += f"affine_budget = {AFFINE_BUDGET}\n"
+    if CHROMA_BUDGET:
+        block += f"chroma_budget = {CHROMA_BUDGET}\nchroma_grid = {CHROMA_GRID}\n"
+    if TONE_BUDGET:
+        block += f"tone_budget = {TONE_BUDGET}\ntone_knots = {TONE_KNOTS}\n"
+    if VIGNETTE_BUDGET:
+        block += f"vignette_budget = {VIGNETTE_BUDGET}\n"
+    if FREQ_BUDGET:
+        block += f"freq_budget = {FREQ_BUDGET}\nfreq_lo = {FREQ_LO}\nfreq_hi = {FREQ_HI}\n"
+    block += f"lr_ext = {LR_EXT}\n"
+    return content[:end] + block + content[end:]
 
 
 def _poisoner_for(trigger_type):
@@ -374,6 +509,9 @@ def generate_cell(
     warp_k=None,
     warp_s=None,
     lr_warp=None,
+    photo_contrast=None,
+    photo_brightness=None,
+    lr_photo=None,
     checkpoint_tag=None,
     lambda_bd=None,
     lambda_joint=None,
@@ -389,6 +527,15 @@ def generate_cell(
     warp_k = WARP_K if warp_k is None else warp_k
     warp_s = WARP_S if warp_s is None else warp_s
     lr_warp = LR_WARP if lr_warp is None else lr_warp
+    photo_contrast = PHOTO_CONTRAST if photo_contrast is None else photo_contrast
+    photo_brightness = PHOTO_BRIGHTNESS if photo_brightness is None else photo_brightness
+    lr_photo = LR_PHOTO if lr_photo is None else lr_photo
+    if (photo_contrast or photo_brightness) and trigger_type != "hybrid":
+        raise ValueError("--photo-contrast/--photo-brightness need --trigger-type hybrid")
+    if (PHOTO_LOCAL_CONTRAST or PHOTO_LOCAL_BRIGHTNESS or COLOR_MIX or KERNEL_BUDGET or AFFINE_BUDGET
+            or CHROMA_BUDGET or TONE_BUDGET or VIGNETTE_BUDGET or FREQ_BUDGET) and trigger_type != "hybrid":
+        raise ValueError("the extra trigger transformations (--photo-local-*, --color-mix, --kernel-budget, "
+                         "--affine-budget, --chroma-budget, --tone-budget, --vignette-budget, --freq-budget) need --trigger-type hybrid")
     poisoner = _poisoner_for(trigger_type)
     ckpt_subdir = f"{model_flag}_1xs" if checkpoint_tag is None else f"{model_flag}_1xs_{checkpoint_tag}"
 
@@ -416,6 +563,7 @@ def generate_cell(
     lr = LEARNING_RATE.get(model_flag, 0.1)
     wd = WEIGHT_DECAY.get(model_flag, 2e-4)
     milestones = MILESTONE.get(model_flag, [75, 125])
+    expert_milestones = EXPERT_MILESTONES if EXPERT_MILESTONES is not None else milestones
     rng_seed = draw_rng_seed(model_flag, seed)
 
     cell_dir = EXP_BASE / cell_name(model_flag, dataset, agg_method, seed)
@@ -437,7 +585,7 @@ def generate_cell(
             epochs=EPOCHS_EXPERT,
             lr=lr,
             wd=wd,
-            milestones=milestones,
+            milestones=expert_milestones,
             wandb_block_train_expert=wandb_block(
                 "train_expert",
                 f"train_expert/{model_flag}/{dataset}/seed{seed}",
@@ -448,7 +596,7 @@ def generate_cell(
                 group=model_flag,
             ),
         ),
-        module_dir / "config.toml": JOINT_TRIGGER_TEMPLATE.format(
+        module_dir / "config.toml": _with_clean(_with_ext(_with_photo(JOINT_TRIGGER_TEMPLATE.format(
             cluster_root=CLUSTER_ROOT,
             ckpt_subdir=ckpt_subdir,
             model_flag=model_flag,
@@ -490,9 +638,10 @@ def generate_cell(
             expert_retrain_epochs=EXPERT_RETRAIN_EPOCHS,
             expert_retrain_checkpoint_iters=EXPERT_RETRAIN_CHECKPOINT_ITERS,
             n_checkpoints_per_step=N_CHECKPOINTS_PER_STEP,
+            expert_max_epoch=min(EPOCHS_EXPERT, EXPERT_RETRAIN_EPOCHS),
             lr=lr,
             wd=wd,
-            milestones=milestones,
+            milestones=expert_milestones,
             wandb_block_module=wandb_block(
                 MODULE_NAME,
                 f"{MODULE_NAME}/{model_flag}/{dataset}/{agg_method}/seed{seed}",
@@ -502,7 +651,7 @@ def generate_cell(
                 entity=WANDB_ENTITY,
                 group=model_flag,
             ),
-        ),
+        ), photo_contrast, photo_brightness, lr_photo))),
         flips_dir / "config.toml": SELECT_FLIPS_TEMPLATE.format(
             budgets=budgets,
             module_dir=module_dir,
@@ -555,6 +704,50 @@ def generate_cell(
         paths.append(path)
 
     return paths, None
+
+
+CLEAN_EXPERT_TEMPLATE = """[train_expert]
+output_dir = "{cluster_root}/out/checkpoints/{ckpt_subdir}/seed{seed}/0/"
+model = "{model_flag}"
+dataset = "{dataset}"
+trainer = "sgd"
+source_label = {source_label}
+target_label = {target_label}
+poisoner = "1xs"
+budget = 0
+checkpoint_iters = {checkpoint_iters}
+epochs = {epochs}
+optim_kwargs = {{lr = {lr}, momentum = 0.9, nesterov = true, weight_decay = {wd}}}
+scheduler_kwargs = {{milestones = {milestones}, gamma = 0.1}}
+seed = {rng_seed}
+final_model_path = "{final_model_path}"
+"""
+
+
+def clean_expert_model_path(model_flag, dataset, seed):
+    """Shared (NFS) path of the clean expert's final state_dict, inside the current EXP_BASE."""
+    return EXP_BASE / "clean_expert" / f"{model_flag}_{dataset}" / f"seed{seed}" / "final_model.pth"
+
+
+def generate_clean_expert(model_flag, dataset, seed, checkpoint_tag=None, dry_run=False):
+    """train_expert config of the HEALTHY expert read by lambda_clean (budget = 0: no flipped label,
+    no trigger -- the same architecture, schedule and epochs as the poisoned expert). It saves no
+    intermediate checkpoint; its final_model.pth is copied to clean_expert_model_path()."""
+    lr = LEARNING_RATE.get(model_flag, 0.1)
+    wd = WEIGHT_DECAY.get(model_flag, 2e-4)
+    milestones = EXPERT_MILESTONES if EXPERT_MILESTONES is not None else MILESTONE.get(model_flag, [75, 125])
+    ckpt_subdir = f"{model_flag}_clean" if checkpoint_tag is None else f"{model_flag}_clean_{checkpoint_tag}"
+    path = EXP_BASE / f"train_expert/{ckpt_subdir}/seed{seed}" / "config.toml"
+    content = CLEAN_EXPERT_TEMPLATE.format(
+        cluster_root=CLUSTER_ROOT, ckpt_subdir=ckpt_subdir, model_flag=model_flag, dataset=dataset, seed=seed,
+        rng_seed=draw_rng_seed(model_flag, seed), source_label=SOURCE_LABEL, target_label=TARGET_LABEL,
+        checkpoint_iters=10**9, epochs=EPOCHS_EXPERT, lr=lr, wd=wd, milestones=milestones,
+        final_model_path=clean_expert_model_path(model_flag, dataset, seed),
+    )
+    if not dry_run:
+        write_config(path, content)
+        validate_config(path)
+    return [path], ckpt_subdir
 
 
 def generate_single_cell(
@@ -657,6 +850,36 @@ if __name__ == "__main__":
     parser.add_argument("--warp-k", type=int, default=None, help="override WARP_K (warp control-grid side)")
     parser.add_argument("--warp-s", type=float, default=None, help="override WARP_S (max warp displacement, px)")
     parser.add_argument("--lr-warp", type=float, default=None, help="override LR_WARP")
+    parser.add_argument("--photo-contrast", type=float, default=None,
+                        help="override PHOTO_CONTRAST: budget of the per-channel contrast half of the "
+                             "hybrid trigger (gain 1+a, |a| <= this). 0 = off.")
+    parser.add_argument("--photo-brightness", type=float, default=None,
+                        help="override PHOTO_BRIGHTNESS: budget of the per-channel brightness half of "
+                             "the hybrid trigger (shift b, |b| <= this, in [0, 1] intensity). 0 = off.")
+    parser.add_argument("--lr-photo", type=float, default=None, help="override LR_PHOTO")
+    parser.add_argument("--photo-local-grid", type=int, default=None, help="side of the local contrast/brightness grid (default 4)")
+    parser.add_argument("--photo-local-contrast", type=float, default=None,
+                        help="budget of the spatially varying contrast (hybrid only; 0 = off)")
+    parser.add_argument("--photo-local-brightness", type=float, default=None,
+                        help="budget of the spatially varying brightness (hybrid only; 0 = off)")
+    parser.add_argument("--color-mix", type=float, default=None,
+                        help="budget of each coefficient of the channel-mixing matrix's deviation from the identity (hybrid only; 0 = off)")
+    parser.add_argument("--kernel-budget", type=float, default=None,
+                        help="budget of each coefficient of the 3x3 kernel's deviation from the identity kernel (hybrid only; 0 = off)")
+    parser.add_argument("--lr-ext", type=float, default=None, help="learning rate of the extra transformations (default 0.01)")
+    parser.add_argument("--lambda-penalty-full", type=float, default=None, help="override LAMBDA_PENALTY_FULL (0 = off)")
+    parser.add_argument("--lambda-color", type=float, default=None, help="override LAMBDA_COLOR (0 = off)")
+    parser.add_argument("--source-label", type=int, default=None, help="override SOURCE_LABEL (default %d)" % SOURCE_LABEL)
+    parser.add_argument("--target-label", type=int, default=None, help="override TARGET_LABEL (default %d)" % TARGET_LABEL)
+    parser.add_argument("--freq-budget", type=float, default=None, help="budget of each Cb/Cr DCT coefficient of the frequency-domain chroma trigger (hybrid only; 0 = off)")
+    parser.add_argument("--freq-lo", type=int, default=None, help="lowest u + v of the DCT band (default %d, >= 1)" % FREQ_LO)
+    parser.add_argument("--freq-hi", type=int, default=None, help="highest u + v of the DCT band (default %d)" % FREQ_HI)
+    parser.add_argument("--affine-budget", type=float, default=None, help="budget of each of the 6 deviations of the global affine transform (hybrid only; 0 = off)")
+    parser.add_argument("--chroma-budget", type=float, default=None, help="max per-channel displacement in pixels, chromatic aberration (hybrid only; 0 = off)")
+    parser.add_argument("--chroma-grid", type=int, default=None, help="side of the chromatic-aberration control grid (default 4)")
+    parser.add_argument("--tone-budget", type=float, default=None, help="budget of each tone-curve knot deviation (hybrid only; 0 = off)")
+    parser.add_argument("--tone-knots", type=int, default=None, help="number of tone-curve knots (default 8)")
+    parser.add_argument("--vignette-budget", type=float, default=None, help="budget of each illumination coefficient (hybrid only; 0 = off)")
     parser.add_argument(
         "--epsilon",
         type=float,
@@ -666,6 +889,11 @@ if __name__ == "__main__":
         "0.0314 for 8/255); unused under --trigger-type warp.",
     )
     parser.add_argument("--lr-delta", type=float, default=None, help="override LR_DELTA (default 1e-2)")
+    parser.add_argument("--expert-epochs", type=int, default=None,
+                        help="epochs of the clean expert AND of every retraining round (default %d)" % EPOCHS_EXPERT)
+    parser.add_argument("--expert-milestones", type=int, nargs="+", default=None,
+                        help="LR drop epochs of the expert/retraining rounds (default: MILESTONE's [75, 125], "
+                        "which never drops below 75 epochs); the user training is unchanged")
     parser.add_argument(
         "--split-batch-across-workers",
         action="store_true",
@@ -692,6 +920,23 @@ if __name__ == "__main__":
         "between clean and triggered images. Works under every --trigger-type (under hybrid it "
         "measures the composed trigger). Requires the `lpips` package installed in the conda env when > 0.",
     )
+    parser.add_argument(
+        "--lambda-clean", type=float, default=None,
+        help="weight of L_clean = -CE(clean_expert(triggered batch), y) (default 0 = off, config unchanged). "
+        "Needs --clean-expert-path.",
+    )
+    parser.add_argument("--clean-loss-cap", type=float, default=None,
+                        help="per-row ceiling on the clean expert's CE in L_clean (default: none = plain -CE)")
+    parser.add_argument("--clean-expert-path", default=None,
+                        help="state_dict of the healthy expert (see --clean-expert-cell)")
+    parser.add_argument(
+        "--clean-expert-cell", action="store_true",
+        help="write only the train_expert config of the HEALTHY expert (budget = 0) for --model-flag/--dataset/"
+        "--seed under --exp-base-tag, print its job path and the final_model.pth path, and exit.",
+    )
+    parser.add_argument("--rng-seed", type=int, default=None,
+                        help="pin the `seed` written in the configs (default: drawn at random) -- reuse an "
+                        "existing cell's own seed to rerun it differing only by the new flags")
     parser.add_argument(
         "--exp-base-tag",
         default=None,
@@ -763,10 +1008,50 @@ if __name__ == "__main__":
         WARP_S = args.warp_s
     if args.lr_warp is not None:
         LR_WARP = args.lr_warp
+    if args.photo_contrast is not None:
+        PHOTO_CONTRAST = args.photo_contrast
+    if args.photo_brightness is not None:
+        PHOTO_BRIGHTNESS = args.photo_brightness
+    if args.lr_photo is not None:
+        LR_PHOTO = args.lr_photo
+    if args.photo_local_grid is not None:
+        PHOTO_LOCAL_GRID = args.photo_local_grid
+    if args.photo_local_contrast is not None:
+        PHOTO_LOCAL_CONTRAST = args.photo_local_contrast
+    if args.photo_local_brightness is not None:
+        PHOTO_LOCAL_BRIGHTNESS = args.photo_local_brightness
+    if args.color_mix is not None:
+        COLOR_MIX = args.color_mix
+    if args.kernel_budget is not None:
+        KERNEL_BUDGET = args.kernel_budget
+    if args.lr_ext is not None:
+        LR_EXT = args.lr_ext
+    if args.affine_budget is not None:
+        AFFINE_BUDGET = args.affine_budget
+    if args.chroma_budget is not None:
+        CHROMA_BUDGET = args.chroma_budget
+    if args.chroma_grid is not None:
+        CHROMA_GRID = args.chroma_grid
+    if args.tone_budget is not None:
+        TONE_BUDGET = args.tone_budget
+    if args.tone_knots is not None:
+        TONE_KNOTS = args.tone_knots
+    if args.vignette_budget is not None:
+        VIGNETTE_BUDGET = args.vignette_budget
+    if args.freq_budget is not None:
+        FREQ_BUDGET = args.freq_budget
+    if args.freq_lo is not None:
+        FREQ_LO = args.freq_lo
+    if args.freq_hi is not None:
+        FREQ_HI = args.freq_hi
     if args.epsilon is not None:
         EPSILON = args.epsilon
     if args.lr_delta is not None:
         LR_DELTA = args.lr_delta
+    if args.expert_epochs is not None:
+        EPOCHS_EXPERT = EXPERT_RETRAIN_EPOCHS = args.expert_epochs
+    if args.expert_milestones is not None:
+        EXPERT_MILESTONES = args.expert_milestones
     if args.split_batch_across_workers:
         SPLIT_BATCH_ACROSS_WORKERS = True
     if args.lambda_bd is not None:
@@ -775,6 +1060,30 @@ if __name__ == "__main__":
         LAMBDA_JOINT = args.lambda_joint
     if args.lambda_lpips is not None:
         LAMBDA_LPIPS = args.lambda_lpips
+    if args.lambda_clean is not None:
+        LAMBDA_CLEAN = args.lambda_clean
+    if args.clean_expert_path is not None:
+        CLEAN_EXPERT_PATH = args.clean_expert_path
+    if args.clean_loss_cap is not None:
+        CLEAN_LOSS_CAP = args.clean_loss_cap
+    if args.rng_seed is not None:
+        RNG_SEED_OVERRIDE = args.rng_seed
+    if args.lambda_penalty_full is not None:
+        LAMBDA_PENALTY_FULL = args.lambda_penalty_full
+    if args.lambda_color is not None:
+        LAMBDA_COLOR = args.lambda_color
+    if args.source_label is not None:
+        SOURCE_LABEL = args.source_label
+    if args.target_label is not None:
+        TARGET_LABEL = args.target_label
+
+    if args.clean_expert_cell:
+        _m, _d = args.model_flag or MODEL_FLAGS[0], args.dataset or DATASETS[0]
+        _s = args.seed if args.seed is not None else SEEDS[0]
+        _paths, _sub = generate_clean_expert(_m, _d, _s, checkpoint_tag=args.exp_base_tag, dry_run=args.dry_run)
+        print(f"clean expert config: {_paths[0]}")
+        print(f"final_model.pth: {clean_expert_model_path(_m, _d, _s)}")
+        raise SystemExit(0)
 
     if args.print_grid:
         import json

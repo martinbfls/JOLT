@@ -1,3 +1,4 @@
+import os
 import random
 import numpy as np
 import torch
@@ -437,12 +438,19 @@ class WarpPoisoner(Poisoner):
 class HybridPoisoner(Poisoner):
     """The warp and the additive perturbation composed (trigger_type='hybrid'). `trigger` is the
     dict saved by generate_labels_trigger_joint: {"delta" (C, H, W), "control_grid" (1, 2, k, k)
-    in pixels, "warp_k", "warp_s"}; the composition order lives in apply_trigger_raw."""
+    in pixels, "warp_k", "warp_s", and optionally "photo" (2, C)}; the composition order lives in
+    apply_trigger_raw."""
     def __init__(self, trigger: dict):
         self.perturbation = trigger["delta"].detach()
         self.control_grid = trigger["control_grid"].detach()
         self.k = trigger["warp_k"]
         self.s = trigger["warp_s"]
+        # optional photometric half, (2, C): per-channel contrast deviation and brightness shift
+        photo = trigger.get("photo")
+        self.photo = None if photo is None else photo.detach()
+        # optional extra transformations (kernel / color_mix / photo_local), see apply_trigger_raw
+        ext = trigger.get("ext")
+        self.ext = None if not ext else {k: v.detach() for k, v in ext.items()}
 
     def poison(self, x: Image.Image) -> Image.Image:
         from modules.optimizing_trigger.utils import apply_trigger_raw  # local: utils imports this module
@@ -458,7 +466,7 @@ class HybridPoisoner(Poisoner):
                 align_corners=False
             ).squeeze(0)
 
-        poisoned_tensor = apply_trigger_raw(x_tensor, delta, self.control_grid, self.s)
+        poisoned_tensor = apply_trigger_raw(x_tensor, delta, self.control_grid, self.s, self.photo, self.ext)
         return transforms.ToPILImage()(poisoned_tensor)
 
 
@@ -558,13 +566,22 @@ def make_dataloader(
     shuffle=True,
     drop_last=True
 ):
+    num_workers = int(os.environ.get("JOLT_DATALOADER_WORKERS", "4"))
+    # JOLT_DATALOADER_MP_CONTEXT=spawn: start the workers as fresh processes instead of forking -- on maple
+    # (aarch64), workers forked from a process already using CUDA hang. Kept alive across epochs, since
+    # spawning is slow. Unset = the default (fork), unchanged elsewhere.
+    mp_context = os.environ.get("JOLT_DATALOADER_MP_CONTEXT")
+    mp_kwargs = {}
+    if mp_context and num_workers > 0:
+        mp_kwargs = {"multiprocessing_context": mp_context, "persistent_workers": True}
     dataloader = DataLoader(
         dataset,
         batch_size=batch_size,
         shuffle=shuffle,
-        num_workers=4,
+        num_workers=num_workers,  # JOLT_DATALOADER_WORKERS (default 4); 0 = load in the main process
         pin_memory=True,
         drop_last=drop_last,
+        **mp_kwargs,
     )
     return dataloader
 
@@ -794,7 +811,8 @@ def get_matching_datasets(
             f"but only {len(candidate_inds)} eligible samples are available."
         )
 
-    poison_inds = candidate_inds[-n_poisons_train:]
+    # (not candidate_inds[-n:]: with n == 0 that is the WHOLE array, i.e. budget=0 would poison everything)
+    poison_inds = candidate_inds[len(candidate_inds) - n_poisons_train:]
 
     # Dataset used for distillation.
     distill_dataset = Subset(
