@@ -386,6 +386,9 @@ fi
 
 # Belt and braces: do not depend on what 'conda activate' did to PATH.
 export PATH="$CONDA_ENV/bin:\$PATH"
+# Forwarded explicitly: jobs submitted through `ssh <host> sbatch` (maple) do not inherit this shell's env.
+${JOLT_DATALOADER_WORKERS:+export JOLT_DATALOADER_WORKERS=$JOLT_DATALOADER_WORKERS}
+${JOLT_DATALOADER_MP_CONTEXT:+export JOLT_DATALOADER_MP_CONTEXT=$JOLT_DATALOADER_MP_CONTEXT}
 
 # Fail loudly here rather than silently running the wrong interpreter.
 if [ "\$(command -v python)" != "$CONDA_ENV/bin/python" ]; then

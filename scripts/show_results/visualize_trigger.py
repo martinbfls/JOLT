@@ -77,9 +77,12 @@ def main():
     # 'additive' saves a bare tensor, 'warp'/'hybrid' the dict rebuilding each component
     saved = torch.load(trig_path) if args.trigger_type != "additive" else None
     warp_field = saved["control_grid"] if saved is not None else None  # (1, 2, k, k) pixel displacements
+    if saved is not None and saved.get("warp_s", 1.0) <= 0:
+        warp_field = None  # warp budget 0: identity warp, nothing to show
     delta_field = saved.get("delta") if saved is not None else None  # (C, H, W), 'hybrid' only
+    freq_coef = (saved.get("ext") or {}).get("freq") if saved is not None else None  # (2, H, W) Cb/Cr DCT coefs
 
-    n = len(panels) + (warp_field is not None) + (delta_field is not None)
+    n = len(panels) + (warp_field is not None) + (delta_field is not None) + (freq_coef is not None)
     fig, axes = plt.subplots(1, n, figsize=(4 * n, 4))
     for ax, (title, img) in zip(axes, panels):
         ax.imshow(img)
@@ -92,6 +95,15 @@ def main():
         d = delta_field.permute(1, 2, 0).numpy()
         ax.imshow((d - d.min()) / max(d.max() - d.min(), 1e-12))
         ax.set_title(f"Additive delta, normalized (||delta||_inf={float(delta_field.abs().max()):.4f})")
+        ax.axis("off")
+    if freq_coef is not None:
+        from modules.optimizing_trigger.utils import apply_freq
+        ax = extra_axes.pop(0)
+        f_rgb = apply_freq(torch.zeros(3, *freq_coef.shape[-2:]), freq_coef)  # RGB change of the freq stage alone
+        f = f_rgb.permute(1, 2, 0).numpy()
+        ax.imshow((f - f.min()) / max(f.max() - f.min(), 1e-12))
+        ax.set_title(f"Freq chroma (Cb/Cr DCT), normalized\n(|RGB change|max={float(f_rgb.abs().max()):.4f}, "
+                     f"{int((freq_coef != 0).sum())} coefs)")
         ax.axis("off")
     if warp_field is not None:
         ax = extra_axes.pop(0)
@@ -117,7 +129,7 @@ def main():
         if "photo_local" in ext:
             pl = ext["photo_local"]
             parts.append(f"local contrast |a|max {float(pl[0].abs().max()):.3f}, brightness |b|max {float(pl[1].abs().max()):.3f}")
-        for name_, label_ in (("affine", "affine"), ("chroma", "chroma px"), ("tone", "tone"), ("vignette", "vignette")):
+        for name_, label_ in (("affine", "affine"), ("chroma", "chroma px"), ("tone", "tone"), ("vignette", "vignette"), ("freq", "freq coef")):
             if name_ in ext:
                 parts.append(f"{label_} |dev|max {float(ext[name_].abs().max()):.3f}")
         title += "\n" + " | ".join(parts)

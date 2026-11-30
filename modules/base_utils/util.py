@@ -145,6 +145,11 @@ def load_model(model_flag, num_classes=10):
 
         return model.cuda()
 
+    elif model_flag == "vit_tiny_cifar":
+        from modules.base_utils.model.vit_tiny_cifar import ViTTinyCifar
+
+        return ViTTinyCifar(num_classes=num_classes).cuda()
+
     else:
         raise NotImplementedError
 

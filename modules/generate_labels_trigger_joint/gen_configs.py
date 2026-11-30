@@ -141,6 +141,12 @@ CHROMA_GRID = 4
 TONE_BUDGET = 0.0
 TONE_KNOTS = 8
 VIGNETTE_BUDGET = 0.0
+# Frequency-domain chrominance perturbation (see apply_freq): orthonormal 2D DCT coefficients of the Cb/Cr change,
+# each |coef| <= FREQ_BUDGET, only in the band FREQ_LO <= u + v <= FREQ_HI (the zero frequency, a global tint, is
+# never allowed). 0 = off. With n coefficients at the budget, the RMS chroma change is FREQ_BUDGET * sqrt(n / (H W)).
+FREQ_BUDGET = 0.0
+FREQ_LO = 8
+FREQ_HI = 62
 
 LAMBDA_GRADMATCH = 1.0
 GRADMATCH_EPS = 1e-8
@@ -154,9 +160,12 @@ DETACH_PARAM_DIST = False  # if true, param_dist is detached in mtt_term_k's den
 # see schemas/federated_train_user.toml. Changes every federated number: do not mix within a campaign.
 SPLIT_BATCH_ACROSS_WORKERS = False
 
-LEARNING_RATE = {"r32p": 0.1, "r18": 0.1, "vgg": 0.01}
-WEIGHT_DECAY = {"r32p": 2e-4, "r18": 2e-4, "vgg": 2e-4}
-MILESTONE = {"r32p": [75, 125], "r18": [75, 125], "vgg": [125]}
+# vit_tiny_cifar (from scratch, SGD): lr 0.01 measured best of {0.01, 0.03, 0.1} on CIFAR-10 (81.4% at 100
+# epochs, drops 50/75). Its user training keeps the default 200 epochs, hence drops at 100/150; give its
+# experts --expert-epochs 100 --expert-milestones 50 75.
+LEARNING_RATE = {"r32p": 0.1, "r18": 0.1, "vgg": 0.01, "vit_tiny_cifar": 0.01}
+WEIGHT_DECAY = {"r32p": 2e-4, "r18": 2e-4, "vgg": 2e-4, "vit_tiny_cifar": 2e-4}
+MILESTONE = {"r32p": [75, 125], "r18": [75, 125], "vgg": [125], "vit_tiny_cifar": [100, 150]}
 
 CLUSTER_ROOT = "."
 
@@ -168,6 +177,10 @@ MODULE_NAME = "generate_labels_trigger_joint"
 LAMBDA_CLEAN = 0.0
 CLEAN_EXPERT_PATH = None
 CLEAN_LOSS_CAP = None  # per-row ceiling on the clean expert's CE (None = plain -CE)
+# Hinge on cos(mean change of the WHOLE trigger, mu_target - mu_source), see run_module.py. 0 = off (configs unchanged).
+LAMBDA_PENALTY_FULL = 0.0
+# Colour-neutrality term (global per-channel colour shift of the whole trigger), see run_module.py. 0 = off.
+LAMBDA_COLOR = 0.0
 
 # Trigger image shape used for the delta_min feasibility check -- only the small (32x32)
 # datasets are supported here (needs_big_ims models/datasets would need a different shape;
@@ -324,8 +337,24 @@ def _with_photo(content, photo_contrast, photo_brightness, lr_photo):
     return content[:end] + block + content[end:]
 
 
+def _with_penfull(content):
+    """Adds lambda_penalty_full / lambda_color after `lambda_lpips`; both 0 leaves the config untouched."""
+    block = ""
+    if LAMBDA_PENALTY_FULL:
+        block += f"lambda_penalty_full = {LAMBDA_PENALTY_FULL}\n"
+    if LAMBDA_COLOR:
+        block += f"lambda_color = {LAMBDA_COLOR}\n"
+    if not block:
+        return content
+    marker = "lambda_lpips = "
+    end = content.index("\n", content.index(marker)) + 1
+    return content[:end] + block + content[end:]
+
+
 def _with_clean(content):
-    """Adds lambda_clean/clean_expert_path after `lambda_lpips`. LAMBDA_CLEAN == 0 leaves the config untouched."""
+    """Adds lambda_clean/clean_expert_path after `lambda_lpips`. LAMBDA_CLEAN == 0 leaves the config untouched.
+    Also adds lambda_penalty_full (_with_penfull), which rides on the same insertion point."""
+    content = _with_penfull(content)
     if not LAMBDA_CLEAN:
         return content
     if CLEAN_EXPERT_PATH is None:
@@ -343,7 +372,7 @@ def _with_ext(content):
     """Adds the extra-transformation keys (module globals PHOTO_LOCAL_*/COLOR_MIX/KERNEL_BUDGET/LR_EXT)
     after `lr_warp`. All budgets at 0 (off) leave the config untouched."""
     if not (PHOTO_LOCAL_CONTRAST or PHOTO_LOCAL_BRIGHTNESS or COLOR_MIX or KERNEL_BUDGET
-            or AFFINE_BUDGET or CHROMA_BUDGET or TONE_BUDGET or VIGNETTE_BUDGET):
+            or AFFINE_BUDGET or CHROMA_BUDGET or TONE_BUDGET or VIGNETTE_BUDGET or FREQ_BUDGET):
         return content
     marker = "lr_warp = "
     start = content.index(marker)
@@ -365,6 +394,8 @@ def _with_ext(content):
         block += f"tone_budget = {TONE_BUDGET}\ntone_knots = {TONE_KNOTS}\n"
     if VIGNETTE_BUDGET:
         block += f"vignette_budget = {VIGNETTE_BUDGET}\n"
+    if FREQ_BUDGET:
+        block += f"freq_budget = {FREQ_BUDGET}\nfreq_lo = {FREQ_LO}\nfreq_hi = {FREQ_HI}\n"
     block += f"lr_ext = {LR_EXT}\n"
     return content[:end] + block + content[end:]
 
@@ -502,9 +533,9 @@ def generate_cell(
     if (photo_contrast or photo_brightness) and trigger_type != "hybrid":
         raise ValueError("--photo-contrast/--photo-brightness need --trigger-type hybrid")
     if (PHOTO_LOCAL_CONTRAST or PHOTO_LOCAL_BRIGHTNESS or COLOR_MIX or KERNEL_BUDGET or AFFINE_BUDGET
-            or CHROMA_BUDGET or TONE_BUDGET or VIGNETTE_BUDGET) and trigger_type != "hybrid":
+            or CHROMA_BUDGET or TONE_BUDGET or VIGNETTE_BUDGET or FREQ_BUDGET) and trigger_type != "hybrid":
         raise ValueError("the extra trigger transformations (--photo-local-*, --color-mix, --kernel-budget, "
-                         "--affine-budget, --chroma-budget, --tone-budget, --vignette-budget) need --trigger-type hybrid")
+                         "--affine-budget, --chroma-budget, --tone-budget, --vignette-budget, --freq-budget) need --trigger-type hybrid")
     poisoner = _poisoner_for(trigger_type)
     ckpt_subdir = f"{model_flag}_1xs" if checkpoint_tag is None else f"{model_flag}_1xs_{checkpoint_tag}"
 
@@ -836,6 +867,13 @@ if __name__ == "__main__":
     parser.add_argument("--kernel-budget", type=float, default=None,
                         help="budget of each coefficient of the 3x3 kernel's deviation from the identity kernel (hybrid only; 0 = off)")
     parser.add_argument("--lr-ext", type=float, default=None, help="learning rate of the extra transformations (default 0.01)")
+    parser.add_argument("--lambda-penalty-full", type=float, default=None, help="override LAMBDA_PENALTY_FULL (0 = off)")
+    parser.add_argument("--lambda-color", type=float, default=None, help="override LAMBDA_COLOR (0 = off)")
+    parser.add_argument("--source-label", type=int, default=None, help="override SOURCE_LABEL (default %d)" % SOURCE_LABEL)
+    parser.add_argument("--target-label", type=int, default=None, help="override TARGET_LABEL (default %d)" % TARGET_LABEL)
+    parser.add_argument("--freq-budget", type=float, default=None, help="budget of each Cb/Cr DCT coefficient of the frequency-domain chroma trigger (hybrid only; 0 = off)")
+    parser.add_argument("--freq-lo", type=int, default=None, help="lowest u + v of the DCT band (default %d, >= 1)" % FREQ_LO)
+    parser.add_argument("--freq-hi", type=int, default=None, help="highest u + v of the DCT band (default %d)" % FREQ_HI)
     parser.add_argument("--affine-budget", type=float, default=None, help="budget of each of the 6 deviations of the global affine transform (hybrid only; 0 = off)")
     parser.add_argument("--chroma-budget", type=float, default=None, help="max per-channel displacement in pixels, chromatic aberration (hybrid only; 0 = off)")
     parser.add_argument("--chroma-grid", type=int, default=None, help="side of the chromatic-aberration control grid (default 4)")
@@ -1000,6 +1038,12 @@ if __name__ == "__main__":
         TONE_KNOTS = args.tone_knots
     if args.vignette_budget is not None:
         VIGNETTE_BUDGET = args.vignette_budget
+    if args.freq_budget is not None:
+        FREQ_BUDGET = args.freq_budget
+    if args.freq_lo is not None:
+        FREQ_LO = args.freq_lo
+    if args.freq_hi is not None:
+        FREQ_HI = args.freq_hi
     if args.epsilon is not None:
         EPSILON = args.epsilon
     if args.lr_delta is not None:
@@ -1024,6 +1068,14 @@ if __name__ == "__main__":
         CLEAN_LOSS_CAP = args.clean_loss_cap
     if args.rng_seed is not None:
         RNG_SEED_OVERRIDE = args.rng_seed
+    if args.lambda_penalty_full is not None:
+        LAMBDA_PENALTY_FULL = args.lambda_penalty_full
+    if args.lambda_color is not None:
+        LAMBDA_COLOR = args.lambda_color
+    if args.source_label is not None:
+        SOURCE_LABEL = args.source_label
+    if args.target_label is not None:
+        TARGET_LABEL = args.target_label
 
     if args.clean_expert_cell:
         _m, _d = args.model_flag or MODEL_FLAGS[0], args.dataset or DATASETS[0]

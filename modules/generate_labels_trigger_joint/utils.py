@@ -179,6 +179,32 @@ def lpips_penalty(x_raw_clean, lpips_model, delta=None, control_grid=None, warp_
     return lpips_model(x_trig_scaled, x_clean_scaled).mean()
 
 
+def full_trigger_target_penalty(x_raw_clean, mu_target, mu_source, kappa, delta=None, control_grid=None,
+                                 warp_s=1.0, photo=None, ext=None, eps=1e-8):
+    """relu(cos(mean_x(T(x) - x), mu_target - mu_source) - kappa), in raw [0, 1] space: the same hinge as
+    trigger_penalty_hinge (modules/optimizing_trigger/utils.py), but on the change the WHOLE trigger makes to
+    the batch (warp, photometric, extra transformations and delta, see apply_trigger_raw) instead of on the
+    additive delta alone. Keeps the trigger from drifting toward the target class's mean image (a "trivial",
+    colour-shift trigger), which the photometric/tone halves can do while delta itself stays orthogonal."""
+    from modules.optimizing_trigger.utils import apply_trigger_raw
+
+    change = (apply_trigger_raw(x_raw_clean, delta, control_grid, warp_s, photo, ext) - x_raw_clean).mean(dim=0)
+    diff = (mu_target - mu_source).detach()
+    cos = F.cosine_similarity(change.reshape(1, -1), diff.reshape(1, -1), eps=eps).mean()
+    return F.relu(cos - kappa)
+
+
+def color_shift_penalty(x_raw_clean, delta=None, control_grid=None, warp_s=1.0, photo=None, ext=None):
+    """sum_c |mean_{batch, pixels}(T(x) - x)_c|, in raw [0, 1] space: the global per-channel colour shift the
+    WHOLE trigger (warp, photometric, extra transformations, delta) applies to the batch. Penalizing it keeps the
+    trigger colour-neutral -- it cannot tint the image toward the target class (the "trivial" target-colour
+    trigger) -- while leaving it free to encode the signal in local structure."""
+    from modules.optimizing_trigger.utils import apply_trigger_raw
+
+    change = apply_trigger_raw(x_raw_clean, delta, control_grid, warp_s, photo, ext) - x_raw_clean
+    return change.mean(dim=(0, 2, 3)).abs().sum()
+
+
 def project_trigger_constraints(delta, mu_target, epsilon, align_kappa, delta_min, n_iters=8, eps=1e-8):
     """Alternating projection onto {||delta||_inf<=epsilon} inter cone(align_kappa) inter {||delta||_2>=delta_min}; skips the cone step when align_kappa<=0."""
     for _ in range(n_iters):

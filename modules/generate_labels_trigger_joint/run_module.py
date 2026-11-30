@@ -51,6 +51,7 @@ from modules.optimizing_trigger.utils import (
     get_mu,
     init_delta,
     init_warp_field,
+    freq_band_mask,
     raw_to_trigger_preprocess,
     get_raw_clean_dataset,
     trigger_penalty,
@@ -69,6 +70,8 @@ from modules.generate_labels_trigger_joint.utils import (
     grad_mismatch_penalty,
     grad_cosine_penalty,
     lpips_penalty,
+    full_trigger_target_penalty,
+    color_shift_penalty,
     margin_floor_penalty,
     poison_consistency,
 )
@@ -81,7 +84,7 @@ _RESUME_STRICT_KEYS = (
     "expert_model", "dataset", "source_label", "target_label", "trigger_type", "warp_k",
     "photo_contrast", "photo_brightness", "photo_local_contrast", "photo_local_brightness",
     "photo_local_grid", "color_mix", "kernel_budget", "affine_budget", "chroma_budget", "chroma_grid",
-    "tone_budget", "tone_knots", "vignette_budget", "num_honests", "num_poisoned", "agg_method", "attack",
+    "tone_budget", "tone_knots", "vignette_budget", "freq_budget", "freq_lo", "freq_hi", "num_honests", "num_poisoned", "agg_method", "attack",
     "train_pct", "clean_trajectory",
 )
 
@@ -257,14 +260,19 @@ def run(experiment_name, module_name, **kwargs):
     tone_budget = args.get("tone_budget", 0.0)
     tone_knots = args.get("tone_knots", 8)
     vignette_budget = args.get("vignette_budget", 0.0)
+    # frequency-domain chrominance perturbation (apply_freq): orthonormal 2D DCT coefficients of (dCb, dCr),
+    # each |coef| <= freq_budget, non-zero only in the band freq_lo <= u + v <= freq_hi (zero frequency excluded)
+    freq_budget = args.get("freq_budget", 0.0)
+    freq_lo = max(int(args.get("freq_lo", 1)), 1)
+    freq_hi = int(args.get("freq_hi", 10 ** 6))
     has_photo_local = photo_local_contrast > 0 or photo_local_brightness > 0
     has_color_mix = color_mix_budget > 0
     has_kernel = kernel_budget > 0
     has_ext = (has_photo_local or has_color_mix or has_kernel or affine_budget > 0 or chroma_budget > 0
-               or tone_budget > 0 or vignette_budget > 0)
+               or tone_budget > 0 or vignette_budget > 0 or freq_budget > 0)
     if has_ext and not is_hybrid:
         raise ValueError(
-            "photo_local_*/color_mix/kernel_budget/affine_budget/chroma_budget/tone_budget/vignette_budget "
+            "photo_local_*/color_mix/kernel_budget/affine_budget/chroma_budget/tone_budget/vignette_budget/freq_budget "
             "need trigger_type='hybrid', "
             f"got {trigger_type!r}"
         )
@@ -336,6 +344,10 @@ def run(experiment_name, module_name, **kwargs):
     track_poison_grad = track_gradmatch or track_match or track_consistency
 
     lambda_lpips = args.get("lambda_lpips", 0.0)
+    # Hinge on cos(mean change of the WHOLE trigger, mu_target - mu_source) (full_trigger_target_penalty), margin kappa.
+    lambda_penalty_full = args.get("lambda_penalty_full", 0.0)
+    # Weight of the colour-neutrality term: global per-channel colour shift of the whole trigger (color_shift_penalty).
+    lambda_color = args.get("lambda_color", 0.0)
     lpips_model = None
     if lambda_lpips > 0:
         import lpips as _lpips_pkg
@@ -499,6 +511,7 @@ def run(experiment_name, module_name, **kwargs):
                 "photo_local_contrast": photo_local_contrast, "photo_local_brightness": photo_local_brightness,
                 "color_mix": color_mix_budget, "kernel_budget": kernel_budget, "affine_budget": affine_budget,
                 "chroma_budget": chroma_budget, "tone_budget": tone_budget, "vignette_budget": vignette_budget,
+                "freq_budget": freq_budget, "freq_lo": freq_lo, "freq_hi": freq_hi,
             }
         return artifact
 
@@ -522,6 +535,12 @@ def run(experiment_name, module_name, **kwargs):
         ext["tone"] = torch.zeros(n_ch, tone_knots, device=device)
     if vignette_budget > 0:
         ext["vignette"] = torch.zeros(n_ch, 4, device=device)
+    freq_mask = None
+    if freq_budget > 0:
+        ext["freq"] = torch.zeros(2, *mu.shape[-2:], device=device)  # (Cb, Cr) DCT coefficients
+        freq_mask = freq_band_mask(*mu.shape[-2:], freq_lo, freq_hi, device=device)
+        print(f"freq trigger: {int(freq_mask.sum().item())} DCT coefficients per chroma channel in the band "
+              f"{freq_lo} <= u + v <= {freq_hi}, budget {freq_budget} each")
     delta_add = (
         init_delta(
             mu.shape,
@@ -968,6 +987,8 @@ def run(experiment_name, module_name, **kwargs):
                 L_joint_mean_list = []
                 L_clean_mean_list = []
                 L_lpips_mean_list = []
+                L_penfull_mean_list = []
+                L_color_mean_list = []
 
                 margin_list = []
                 margin_raw_mean_list = []
@@ -999,6 +1020,10 @@ def run(experiment_name, module_name, **kwargs):
                     n_clean_valid = 0
                     L_lpips_sum = torch.tensor(0.0, device=device)
                     n_lpips_valid = 0
+                    L_penfull_sum = 0.0
+                    n_penfull_valid = 0
+                    L_color_sum = 0.0
+                    n_color_valid = 0
 
                     margin_sum = torch.tensor(0.0, device=device)
                     margin_raw_sum = torch.tensor(0.0, device=device)
@@ -1125,6 +1150,24 @@ def run(experiment_name, module_name, **kwargs):
                                     if do_balance:
                                         L_lpips_live_total = L_lpips_live_total + lambda_lpips * L_lpips_cid
 
+                                if lambda_penalty_full > 0:
+                                    L_penfull_cid = full_trigger_target_penalty(
+                                        x_raw_adv, mu, mu_source, kappa, delta=delta_add,
+                                        control_grid=warp_grid, warp_s=warp_s, photo=photo, ext=ext,
+                                    )
+                                    accumulate_trigger_grad(L_penfull_cid, lambda_penalty_full / n_checkpoints_per_step)
+                                    L_penfull_sum += L_penfull_cid.item()
+                                    n_penfull_valid += 1
+
+                                if lambda_color > 0:
+                                    L_color_cid = color_shift_penalty(
+                                        x_raw_adv, delta=delta_add, control_grid=warp_grid, warp_s=warp_s,
+                                        photo=photo, ext=ext,
+                                    )
+                                    accumulate_trigger_grad(L_color_cid, lambda_color / n_checkpoints_per_step)
+                                    L_color_sum += L_color_cid.item()
+                                    n_color_valid += 1
+
                             # Student
                             loss_s = clf_loss(student_model(x_d), softmax(y_d))
                             grads_s = torch.autograd.grad(loss_s, student_params, create_graph=True)
@@ -1198,6 +1241,8 @@ def run(experiment_name, module_name, **kwargs):
                     L_joint_mean_list.append((L_joint_sum / n_joint_valid).item() if n_joint_valid > 0 else 0.0)
                     L_clean_mean_list.append((L_clean_sum / n_clean_valid).item() if n_clean_valid > 0 else 0.0)
                     L_lpips_mean_list.append((L_lpips_sum / n_lpips_valid).item() if n_lpips_valid > 0 else 0.0)
+                    L_penfull_mean_list.append(L_penfull_sum / n_penfull_valid if n_penfull_valid > 0 else 0.0)
+                    L_color_mean_list.append(L_color_sum / n_color_valid if n_color_valid > 0 else 0.0)
                     margin_list.append(margin_sum / n_bd_valid if n_bd_valid > 0 else torch.tensor(0.0, device=device))
                     margin_raw_mean_list.append((margin_raw_sum / n_bd_valid).item() if n_bd_valid > 0 else 0.0)
 
@@ -1320,6 +1365,8 @@ def run(experiment_name, module_name, **kwargs):
                                            ("tone", tone_budget), ("vignette", vignette_budget)):
                         if name_ in ext:
                             ext[name_].clamp_(-budget_, budget_)
+                    if "freq" in ext:
+                        ext["freq"].clamp_(-freq_budget, freq_budget).mul_(freq_mask)
 
                 for m in expert_models:
                     m.eval()
@@ -1328,6 +1375,8 @@ def run(experiment_name, module_name, **kwargs):
                 L_joint_mean = float(np.mean(L_joint_mean_list))
                 L_clean_mean = float(np.mean(L_clean_mean_list))
                 L_lpips_mean = float(np.mean(L_lpips_mean_list))
+                L_penfull_mean = float(np.mean(L_penfull_mean_list))
+                L_color_mean = float(np.mean(L_color_mean_list))
                 matching_term = float(np.mean(matching_term_list))
 
                 with torch.no_grad():
@@ -1395,6 +1444,8 @@ def run(experiment_name, module_name, **kwargs):
                     "L_joint_mean": L_joint_mean,
                     "L_clean_mean": L_clean_mean,
                     "L_lpips_mean": L_lpips_mean,
+                    "L_penfull_mean": L_penfull_mean,
+                    "L_color_mean": L_color_mean,
                     "expert_asr": asr_mean,
                     "expert_asr_frozen": asr_frozen_mean,
                     "cos_delta_to_init": cos_to_init,

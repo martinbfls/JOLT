@@ -49,7 +49,12 @@ BUDGETS_ALL="${BUDGETS:-0 150 300 500 1000 2000 2500 5000}"
 CLEAN_TAG="${CLEAN_TAG:-${REF_TAG}_clean_expert}"
 EXPERT_TAG="${EXPERT_TAG:-${REF_TAG}_newexpert}"
 # distinct names from the cells of the same lambda/cap trained on the reference expert (avoids any clash if results are copied)
-[ "$NEW_EXPERT" = "1" ] && [ -z "${CLEAN_TAG_SET:-}" ] && CLEAN_TAG="${REF_TAG}_newexpert_clean"
+[ "$NEW_EXPERT" = "1" ] && [ -z "${CLEAN_TAG_SET:-}" ] && CLEAN_TAG="${EXPERT_TAG}_clean"
+# NEW_EXPERT=1: suffix of the cell tags (e.g. "_newexp2" with EXPERT_TAG=${REF_TAG}_newexpert2, so a second set of
+# retrained experts never overwrites the first). LPIPS_VALUES="0 0.1": one cell per lambda_lpips (tag "_lpips0p1" when > 0).
+NEW_EXPERT_SUFFIX="${NEW_EXPERT_SUFFIX:-_newexp}"
+read -ra LPIPS_ARR <<< "${LPIPS_VALUES:-0}"
+lpips_tag() { awk -v x="$1" 'BEGIN{exit !(x>0)}' && echo "_lpips$(sanitize "$1")"; true; }
 CKPT_TAG="$REF_TAG"
 [ "$NEW_EXPERT" = "1" ] && CKPT_TAG="$EXPERT_TAG"
 
@@ -60,7 +65,9 @@ sanitize() { echo "$1" | tr '.' 'p' | tr -d '-'; }
 export TRIGGER_TYPE=hybrid EPSILON=0.0627 WARP_S=2.0 WARP_K=8
 export LAMBDA_BD=1.0 LAMBDA_JOINT=1.0 LAMBDA_LPIPS=0.0
 export PHOTO_CONTRAST=0.1 PHOTO_BRIGHTNESS=0.03 PHOTO_LOCAL_CONTRAST=0.1 PHOTO_LOCAL_BRIGHTNESS=0.03
-export COLOR_MIX=0.025 KERNEL_BUDGET=0.15 TONE_BUDGET=0.04
+# TONE_BUDGET=0: E4 without the tone curve (cells tagged "_notone"); default 0.04 = the reference E4 + tone.
+export COLOR_MIX=0.025 KERNEL_BUDGET=0.15 TONE_BUDGET="${TONE_BUDGET:-0.04}"
+tone_tag() { awk -v x="$TONE_BUDGET" 'BEGIN{exit !(x==0)}' && echo "_notone"; true; }
 export EXPERT_EPOCHS=20 EXPERT_MILESTONES="7 15"
 
 REF_BASE="experiments/federated_experiments/threat_model_direct_trigger_joint_${REF_TAG}"
@@ -83,6 +90,25 @@ if [ "$DRY_RUN" != "1" ]; then
     preflight_slurm || exit 1
 fi
 
+# Python cannot run on the login node: gen_configs runs on a compute node through srun, as in
+# run_warp_test_vs_multikrum_slurm.sh. slurm_lib.sh is only sourced when DRY_RUN=0, hence its defaults here.
+run_gen_configs_on_compute_node() {
+    srun -A "${SLURM_ACCOUNT:-power}" -p "${SLURM_PARTITION:-rtx6k}" \
+        --cpus-per-task=2 --mem=4G --time="${GEN_CONFIGS_TIME:-00:10:00}" \
+        bash -c '
+            set -euo pipefail
+            cd "$0"
+            unset PYTHONPATH PYTHONHOME || true
+            export PATH="$1/bin:$PATH"
+            if [ "$(command -v python)" != "$1/bin/python" ]; then
+                echo "[gen_configs] FATAL: python is $(command -v python), expected $1/bin/python" >&2
+                exit 1
+            fi
+            shift 1
+            python -m modules.generate_labels_trigger_joint.gen_configs "$@"
+        ' "$BASE_DIR" "${CONDA_ENV:-$BASE_DIR/envs/flip_x86_64}" "$@"
+}
+
 for seed in "${SEEDS_ARR[@]}"; do
     if [ "$NEW_EXPERT" = "1" ]; then
         rng_seed="${RNG_SEED:-949338247}"
@@ -92,16 +118,17 @@ for seed in "${SEEDS_ARR[@]}"; do
         [ -n "$rng_seed" ] || { echo "[ABORT] no seed in $ref_cfg" >&2; exit 1; }
     fi
     echo "[SWEEP] seed $seed: rng seed $rng_seed (NEW_EXPERT=$NEW_EXPERT, poisoned expert tag: $CKPT_TAG)"
-    if [ "$NEW_EXPERT" = "1" ] && [ "$DRY_RUN" != "1" ]; then
+    # REUSE_CLEAN_EXPERT=1 / DOWNSTREAM_ONLY=1: both experts already ran, never rewrite the poisoned expert's config
+    if [ "$NEW_EXPERT" = "1" ] && [ "$DRY_RUN" != "1" ] && [ "$REUSE_CLEAN_EXPERT" != "1" ] && [ "$DOWNSTREAM_ONLY" != "1" ]; then
         # config of the shared poisoned expert (the GEN/user configs written next to it are never used)
-        python -m modules.generate_labels_trigger_joint.gen_configs --single-cell --exp-base-tag "$EXPERT_TAG" \
+        run_gen_configs_on_compute_node --single-cell --exp-base-tag "$EXPERT_TAG" \
             --model-flag "$MODEL_FLAG" --dataset "$DATASET" --seed "$seed" --budgets 0 \
             --expert-epochs "$EXPERT_EPOCHS" --expert-milestones $EXPERT_MILESTONES --rng-seed "$rng_seed" >/dev/null \
             || { echo "[ABORT] could not write the poisoned expert config" >&2; exit 1; }
     fi
 
     # 1. the healthy expert: config now, one train_expert job
-    gen_clean=(python -m modules.generate_labels_trigger_joint.gen_configs --clean-expert-cell
+    gen_clean=(run_gen_configs_on_compute_node --clean-expert-cell
                --exp-base-tag "$CLEAN_TAG" --model-flag "$MODEL_FLAG" --dataset "$DATASET" --seed "$seed"
                --expert-epochs "$EXPERT_EPOCHS" --expert-milestones $EXPERT_MILESTONES --rng-seed "$rng_seed")
     [ "$DRY_RUN" = "1" ] && gen_clean+=(--dry-run)
@@ -133,15 +160,18 @@ for seed in "${SEEDS_ARR[@]}"; do
     # 2. one cell per lambda_clean
     for lam in "${LAMBDAS[@]}"; do
       for cap in "${CAPS[@]}"; do
+      for lp in "${LPIPS_ARR[@]}"; do
         tag="${REF_TAG}_clean$(sanitize "$lam")"
         [ -n "$cap" ] && tag="${tag}_cap$(sanitize "$cap")"
-        [ "$NEW_EXPERT" = "1" ] && tag="${tag}_newexp"
-        echo "[SWEEP] cell lambda_clean=$lam cap=${cap:-none} seed=$seed -> VARIANT_TAG=$tag"
-        VARIANT_TAG="$tag" CHECKPOINT_TAG="$CKPT_TAG" SEED="$seed" RNG_SEED="$rng_seed" \
+        tag="${tag}$(lpips_tag "$lp")$(tone_tag)"
+        [ "$NEW_EXPERT" = "1" ] && tag="${tag}${NEW_EXPERT_SUFFIX}"
+        echo "[SWEEP] cell lambda_clean=$lam cap=${cap:-none} lambda_lpips=$lp seed=$seed -> VARIANT_TAG=$tag"
+        VARIANT_TAG="$tag" CHECKPOINT_TAG="$CKPT_TAG" SEED="$seed" RNG_SEED="$rng_seed" LAMBDA_LPIPS="$lp" \
         LAMBDA_CLEAN="$lam" CLEAN_LOSS_CAP="$cap" CLEAN_EXPERT_PATH="$clean_model_path" EXTRA_GEN_DEP="$extra_dep" SKIP_GEN="$DOWNSTREAM_ONLY" \
         GEN_ONLY="${GEN_ONLY:-0}" SKIP_CENTRALIZED=1 BUDGETS="$BUDGETS_ALL" DRY_RUN="$DRY_RUN" \
         MODEL_FLAG="$MODEL_FLAG" DATASET="$DATASET" \
             "$SCRIPT_DIR/run_warp_test_vs_multikrum_slurm.sh"
+      done
       done
     done
 done
@@ -149,8 +179,10 @@ done
 echo "[SWEEP] done (DRY_RUN=$DRY_RUN). Results, per cell and budget:"
 for lam in "${LAMBDAS[@]}"; do
   for cap in "${CAPS[@]}"; do
-    t="${REF_TAG}_clean$(sanitize "$lam")"; [ -n "$cap" ] && t="${t}_cap$(sanitize "$cap")"; [ "$NEW_EXPERT" = "1" ] && t="${t}_newexp"
+  for lp in "${LPIPS_ARR[@]}"; do
+    t="${REF_TAG}_clean$(sanitize "$lam")"; [ -n "$cap" ] && t="${t}_cap$(sanitize "$cap")"; t="${t}$(lpips_tag "$lp")$(tone_tag)"; [ "$NEW_EXPERT" = "1" ] && t="${t}${NEW_EXPERT_SUFFIX}"
     echo "  experiments/federated_experiments/threat_model_direct_trigger_joint_${t}/$MODEL_FLAG/$DATASET/1vs0/mean/seed<S>/multikrum_3vs7/train_user_<budget>/logs/federated_train_user_metrics.json"
+  done
   done
 done
 echo "  reference: $REF_BASE/.../multikrum_3vs7/train_user_<budget>/logs/federated_train_user_metrics.json"

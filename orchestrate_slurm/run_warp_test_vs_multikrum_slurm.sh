@@ -97,13 +97,27 @@ LR_PHOTO="${LR_PHOTO:-}"
 PHOTO_LOCAL_CONTRAST="${PHOTO_LOCAL_CONTRAST:-}"
 PHOTO_LOCAL_BRIGHTNESS="${PHOTO_LOCAL_BRIGHTNESS:-}"
 PHOTO_LOCAL_GRID="${PHOTO_LOCAL_GRID:-}"
+# CHROMA_GRID / TONE_KNOTS: resolution of the chromatic-aberration grid and of the tone curve (empty = gen_configs defaults 4 / 8).
+CHROMA_GRID="${CHROMA_GRID:-}"
+TONE_KNOTS="${TONE_KNOTS:-}"
 COLOR_MIX="${COLOR_MIX:-}"
 KERNEL_BUDGET="${KERNEL_BUDGET:-}"
 LR_EXT="${LR_EXT:-}"
 AFFINE_BUDGET="${AFFINE_BUDGET:-}"
 CHROMA_BUDGET="${CHROMA_BUDGET:-}"
 TONE_BUDGET="${TONE_BUDGET:-}"
+# SOURCE_LABEL/TARGET_LABEL: attack pair (empty = gen_configs.py's 9 -> 4). Give each pair its own VARIANT_TAG.
+SOURCE_LABEL="${SOURCE_LABEL:-}"
+# LAMBDA_PENALTY_FULL: weight of the whole-trigger target-mean hinge (empty/0 = off).
+LAMBDA_PENALTY_FULL="${LAMBDA_PENALTY_FULL:-}"
+# LAMBDA_COLOR: weight of the colour-neutrality term (empty/0 = off).
+LAMBDA_COLOR="${LAMBDA_COLOR:-}"
+TARGET_LABEL="${TARGET_LABEL:-}"
 VIGNETTE_BUDGET="${VIGNETTE_BUDGET:-}"
+# FREQ_BUDGET: frequency-domain Cb/Cr DCT trigger, budget per coefficient (empty/0 = off); FREQ_LO/FREQ_HI: its u+v band.
+FREQ_BUDGET="${FREQ_BUDGET:-}"
+FREQ_LO="${FREQ_LO:-}"
+FREQ_HI="${FREQ_HI:-}"
 # Clean expert and retraining rounds: epoch count and LR-drop epochs (space-separated, e.g.
 # EXPERT_MILESTONES="38 56"); empty = gen_configs.py's own (200 epochs, drops at 75/125).
 EXPERT_EPOCHS="${EXPERT_EPOCHS:-}"
@@ -126,14 +140,16 @@ FED_DEPLOY_REL="$CELL_REL/${DEPLOY_AGG_METHOD}_${DEPLOY_NUM_POISONED}vs${DEPLOY_
 echo "[PLAN] variant=$VARIANT_TAG trigger_type=$TRIGGER_TYPE warp_s=$WARP_S warp_k=$WARP_K lambda_bd=$LAMBDA_BD lambda_joint=$LAMBDA_JOINT lambda_lpips=$LAMBDA_LPIPS"
 echo "[PLAN] additive half: epsilon=${EPSILON:-<gen_configs default>} lr_delta=${LR_DELTA:-<gen_configs default>}"
 echo "[PLAN] photometric half: contrast=${PHOTO_CONTRAST:-0} brightness=${PHOTO_BRIGHTNESS:-0} lr_photo=${LR_PHOTO:-<default>}"
-echo "[PLAN] extra transformations: photo_local=${PHOTO_LOCAL_CONTRAST:-0}/${PHOTO_LOCAL_BRIGHTNESS:-0} color_mix=${COLOR_MIX:-0} kernel=${KERNEL_BUDGET:-0} affine=${AFFINE_BUDGET:-0} chroma=${CHROMA_BUDGET:-0} tone=${TONE_BUDGET:-0} vignette=${VIGNETTE_BUDGET:-0}"
+echo "[PLAN] extra transformations: photo_local=${PHOTO_LOCAL_CONTRAST:-0}/${PHOTO_LOCAL_BRIGHTNESS:-0} color_mix=${COLOR_MIX:-0} kernel=${KERNEL_BUDGET:-0} affine=${AFFINE_BUDGET:-0} chroma=${CHROMA_BUDGET:-0} tone=${TONE_BUDGET:-0} vignette=${VIGNETTE_BUDGET:-0} freq=${FREQ_BUDGET:-0} (band ${FREQ_LO:-<default>}..${FREQ_HI:-<default>})"
 echo "[PLAN] expert: epochs=${EXPERT_EPOCHS:-<gen_configs default>} lr milestones=${EXPERT_MILESTONES:-<gen_configs default>}"
 echo "[PLAN] split_batch_across_workers=$SPLIT_BATCH (1 = same optimizer-step count as centralized)"
 echo "[PLAN] model=$MODEL_FLAG dataset=$DATASET seed=$SEED budgets=$BUDGETS_SINGLE"
 echo "[PLAN] centralized (1vs0, mean) vs federated ($DEPLOY_AGG_METHOD, ${DEPLOY_NUM_POISONED}vs${DEPLOY_NUM_HONESTS})"
 
 run_gen_configs_on_compute_node() {
-    srun -A "$SLURM_ACCOUNT" -p "$SLURM_PARTITION" \
+    # GEN_CONFIGS_PARTITION/GEN_CONFIGS_ENV: where gen_configs runs (srun from THIS login node), when the jobs
+    # themselves go elsewhere (e.g. maple via maple-1, aarch64 env): default = the jobs' partition and env.
+    srun -A "$SLURM_ACCOUNT" -p "${GEN_CONFIGS_PARTITION:-$SLURM_PARTITION}" \
         --cpus-per-task=2 --mem=4G --time="$GEN_CONFIGS_TIME" \
         bash -c '
             set -euo pipefail
@@ -146,7 +162,7 @@ run_gen_configs_on_compute_node() {
             fi
             shift 1
             python -m modules.generate_labels_trigger_joint.gen_configs "$@"
-        ' "$BASE_DIR" "$CONDA_ENV" "$@"
+        ' "$BASE_DIR" "${GEN_CONFIGS_ENV:-$CONDA_ENV}" "$@"
 }
 
 echo "[GEN] regenerating the whole $VARIANT_TAG cell from scratch (train_expert, gen, centralized flips/user)..."
@@ -167,13 +183,22 @@ GEN_ARGS=(--single-cell --trigger-type "$TRIGGER_TYPE" --exp-base-tag "$VARIANT_
 [ -n "$PHOTO_LOCAL_CONTRAST" ] && GEN_ARGS+=(--photo-local-contrast "$PHOTO_LOCAL_CONTRAST")
 [ -n "$PHOTO_LOCAL_BRIGHTNESS" ] && GEN_ARGS+=(--photo-local-brightness "$PHOTO_LOCAL_BRIGHTNESS")
 [ -n "$PHOTO_LOCAL_GRID" ] && GEN_ARGS+=(--photo-local-grid "$PHOTO_LOCAL_GRID")
+[ -n "$CHROMA_GRID" ] && GEN_ARGS+=(--chroma-grid "$CHROMA_GRID")
+[ -n "$TONE_KNOTS" ] && GEN_ARGS+=(--tone-knots "$TONE_KNOTS")
 [ -n "$COLOR_MIX" ] && GEN_ARGS+=(--color-mix "$COLOR_MIX")
 [ -n "$KERNEL_BUDGET" ] && GEN_ARGS+=(--kernel-budget "$KERNEL_BUDGET")
 [ -n "$LR_EXT" ] && GEN_ARGS+=(--lr-ext "$LR_EXT")
 [ -n "$AFFINE_BUDGET" ] && GEN_ARGS+=(--affine-budget "$AFFINE_BUDGET")
 [ -n "$CHROMA_BUDGET" ] && GEN_ARGS+=(--chroma-budget "$CHROMA_BUDGET")
 [ -n "$TONE_BUDGET" ] && GEN_ARGS+=(--tone-budget "$TONE_BUDGET")
+[ -n "$LAMBDA_PENALTY_FULL" ] && GEN_ARGS+=(--lambda-penalty-full "$LAMBDA_PENALTY_FULL")
+[ -n "$LAMBDA_COLOR" ] && GEN_ARGS+=(--lambda-color "$LAMBDA_COLOR")
+[ -n "$SOURCE_LABEL" ] && GEN_ARGS+=(--source-label "$SOURCE_LABEL")
+[ -n "$TARGET_LABEL" ] && GEN_ARGS+=(--target-label "$TARGET_LABEL")
 [ -n "$VIGNETTE_BUDGET" ] && GEN_ARGS+=(--vignette-budget "$VIGNETTE_BUDGET")
+[ -n "$FREQ_BUDGET" ] && GEN_ARGS+=(--freq-budget "$FREQ_BUDGET")
+[ -n "$FREQ_LO" ] && GEN_ARGS+=(--freq-lo "$FREQ_LO")
+[ -n "$FREQ_HI" ] && GEN_ARGS+=(--freq-hi "$FREQ_HI")
 [ -n "$EXPERT_EPOCHS" ] && GEN_ARGS+=(--expert-epochs "$EXPERT_EPOCHS")
 # shellcheck disable=SC2206
 [ -n "$EXPERT_MILESTONES" ] && GEN_ARGS+=(--expert-milestones $EXPERT_MILESTONES)
@@ -283,6 +308,8 @@ fed_gen_cmd+=" --budgets '$BUDGETS_SINGLE' --deploy-num-poisoned $DEPLOY_NUM_POI
 fed_gen_cmd+=" --deploy-num-honests $DEPLOY_NUM_HONESTS --deploy-agg-method $DEPLOY_AGG_METHOD"
 [ "$SPLIT_BATCH" = "1" ] && fed_gen_cmd+=" --split-batch-across-workers"
 [ -n "$CHECKPOINT_TAG" ] && fed_gen_cmd+=" --checkpoint-tag $CHECKPOINT_TAG"
+[ -n "$SOURCE_LABEL" ] && fed_gen_cmd+=" --source-label $SOURCE_LABEL"
+[ -n "$TARGET_LABEL" ] && fed_gen_cmd+=" --target-label $TARGET_LABEL"
 FED_GEN_JOBS=("$fed_gen_cmd|${VARIANT_TAG}_fed_gen_${MODEL_FLAG}_${DATASET}_seed${SEED}")
 TIME_PER_TASK="$GEN_CONFIGS_TIME"
 GPUS_PER_TASK=0 CPUS_PER_TASK=2 MEM_PER_TASK=4G submit_job_pool_slurm FED_GEN_JOBS "${VARIANT_TAG}_fed_gen" "$GEN_BARRIER_DEP" || exit 1

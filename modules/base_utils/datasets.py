@@ -1,3 +1,4 @@
+import os
 import random
 import numpy as np
 import torch
@@ -565,13 +566,22 @@ def make_dataloader(
     shuffle=True,
     drop_last=True
 ):
+    num_workers = int(os.environ.get("JOLT_DATALOADER_WORKERS", "4"))
+    # JOLT_DATALOADER_MP_CONTEXT=spawn: start the workers as fresh processes instead of forking -- on maple
+    # (aarch64), workers forked from a process already using CUDA hang. Kept alive across epochs, since
+    # spawning is slow. Unset = the default (fork), unchanged elsewhere.
+    mp_context = os.environ.get("JOLT_DATALOADER_MP_CONTEXT")
+    mp_kwargs = {}
+    if mp_context and num_workers > 0:
+        mp_kwargs = {"multiprocessing_context": mp_context, "persistent_workers": True}
     dataloader = DataLoader(
         dataset,
         batch_size=batch_size,
         shuffle=shuffle,
-        num_workers=4,
+        num_workers=num_workers,  # JOLT_DATALOADER_WORKERS (default 4); 0 = load in the main process
         pin_memory=True,
         drop_last=drop_last,
+        **mp_kwargs,
     )
     return dataloader
 
