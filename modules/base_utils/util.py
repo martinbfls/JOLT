@@ -91,6 +91,10 @@ def load_model(model_flag, num_classes=10):
         import modules.base_utils.model.resnet as resnet
 
         return SequentialImageNetworkMod(resnet.resnet32(num_classes)).cuda()
+    elif model_flag in ("r20", "r20p"):  # ResNet-20 (CIFAR, [3,3,3] blocks), same wrapper as r32p; "r20p" on the student machines
+        import modules.base_utils.model.resnet as resnet
+
+        return SequentialImageNetworkMod(resnet.resnet20(num_classes)).cuda()
     elif model_flag == "r18":
         from pytorch_cifar.models import ResNet, BasicBlock
 

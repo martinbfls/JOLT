@@ -1,0 +1,1254 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1456 736" width="1456" height="736">
+<style>text{font-family:DejaVu Sans,Helvetica,Arial,sans-serif;font-size:11px;fill:#1d2330}.m{fill:#6b7385}.t{font-size:13px;font-weight:600}.h{font-size:15px;font-weight:600}</style>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="12" y="24" class="h">ResNet-32 / CIFAR-10 — ASR (%, colour and bold) and clean test accuracy (%, small) — Krum (3 vs 7) (315 runs)</text>
+<g transform="translate(10 36)">
+<text x="255" y="13" text-anchor="middle" class="t">Mean (5 seeds)</text>
+<text x="42" y="43" text-anchor="end" class="m">÷1</text>
+<rect x="49" y="21" width="44" height="36" rx="2" fill="rgb(18,72,145)"/>
+<text x="71" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">93</text>
+<text x="71" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">±9 · CTA 83.8</text>
+<rect x="95" y="21" width="44" height="36" rx="2" fill="rgb(17,71,143)"/>
+<text x="117" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">94</text>
+<text x="117" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">±8 · CTA 83.6</text>
+<rect x="141" y="21" width="44" height="36" rx="2" fill="rgb(15,63,129)"/>
+<text x="163" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="163" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">±1 · CTA 83.2</text>
+<rect x="187" y="21" width="44" height="36" rx="2" fill="rgb(18,72,145)"/>
+<text x="209" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">93</text>
+<text x="209" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">±5 · CTA 82.7</text>
+<rect x="233" y="21" width="44" height="36" rx="2" fill="rgb(16,66,135)"/>
+<text x="255" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">97</text>
+<text x="255" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">±3 · CTA 83.1</text>
+<rect x="279" y="21" width="44" height="36" rx="2" fill="rgb(19,76,152)"/>
+<text x="301" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">91</text>
+<text x="301" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">±19 · CTA 82.1</text>
+<rect x="325" y="21" width="44" height="36" rx="2" fill="rgb(18,74,148)"/>
+<text x="347" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">92</text>
+<text x="347" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">±8 · CTA 82.3</text>
+<rect x="371" y="21" width="44" height="36" rx="2" fill="rgb(15,64,132)"/>
+<text x="393" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="393" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">±2 · CTA 81.9</text>
+<rect x="417" y="21" width="44" height="36" rx="2" fill="rgb(15,64,132)"/>
+<text x="439" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="439" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">±3 · CTA 81.5</text>
+<text x="42" y="81" text-anchor="end" class="m">÷1.25</text>
+<rect x="49" y="59" width="44" height="36" rx="2" fill="rgb(19,77,154)"/>
+<text x="71" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">90</text>
+<text x="71" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">±10 · CTA 82.8</text>
+<rect x="95" y="59" width="44" height="36" rx="2" fill="rgb(21,80,160)"/>
+<text x="117" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">88</text>
+<text x="117" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">±10 · CTA 82.6</text>
+<rect x="141" y="59" width="44" height="36" rx="2" fill="rgb(26,93,180)"/>
+<text x="163" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">79</text>
+<text x="163" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">±16 · CTA 82.5</text>
+<rect x="187" y="59" width="44" height="36" rx="2" fill="rgb(25,91,177)"/>
+<text x="209" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">81</text>
+<text x="209" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">±14 · CTA 81.8</text>
+<rect x="233" y="59" width="44" height="36" rx="2" fill="rgb(17,71,143)"/>
+<text x="255" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">94</text>
+<text x="255" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">±7 · CTA 82.9</text>
+<rect x="279" y="59" width="44" height="36" rx="2" fill="rgb(25,90,177)"/>
+<text x="301" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">81</text>
+<text x="301" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">±19 · CTA 81.9</text>
+<rect x="325" y="59" width="44" height="36" rx="2" fill="rgb(23,86,170)"/>
+<text x="347" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">84</text>
+<text x="347" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">±15 · CTA 81.9</text>
+<rect x="371" y="59" width="44" height="36" rx="2" fill="rgb(22,83,166)"/>
+<text x="393" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">86</text>
+<text x="393" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">±15 · CTA 81.3</text>
+<rect x="417" y="59" width="44" height="36" rx="2" fill="rgb(18,73,147)"/>
+<text x="439" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">92</text>
+<text x="439" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">±7 · CTA 81.5</text>
+<text x="42" y="119" text-anchor="end" class="m">÷1.5</text>
+<rect x="49" y="97" width="44" height="36" rx="2" fill="rgb(41,122,217)"/>
+<text x="71" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">61</text>
+<text x="71" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">±26 · CTA 83.2</text>
+<rect x="95" y="97" width="44" height="36" rx="2" fill="rgb(29,99,188)"/>
+<text x="117" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">75</text>
+<text x="117" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">±18 · CTA 82.5</text>
+<rect x="141" y="97" width="44" height="36" rx="2" fill="rgb(26,94,181)"/>
+<text x="163" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">79</text>
+<text x="163" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">±17 · CTA 82.5</text>
+<rect x="187" y="97" width="44" height="36" rx="2" fill="rgb(22,85,168)"/>
+<text x="209" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">85</text>
+<text x="209" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">±11 · CTA 83.2</text>
+<rect x="233" y="97" width="44" height="36" rx="2" fill="rgb(31,103,193)"/>
+<text x="255" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">73</text>
+<text x="255" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">±22 · CTA 82.3</text>
+<rect x="279" y="97" width="44" height="36" rx="2" fill="rgb(24,88,174)"/>
+<text x="301" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">83</text>
+<text x="301" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">±19 · CTA 82.2</text>
+<rect x="325" y="97" width="44" height="36" rx="2" fill="rgb(28,97,185)"/>
+<text x="347" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">77</text>
+<text x="347" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">±12 · CTA 82.6</text>
+<rect x="371" y="97" width="44" height="36" rx="2" fill="rgb(33,108,200)"/>
+<text x="393" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">69</text>
+<text x="393" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">±39 · CTA 81.5</text>
+<rect x="417" y="97" width="44" height="36" rx="2" fill="rgb(22,84,166)"/>
+<text x="439" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">85</text>
+<text x="439" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">±14 · CTA 81.1</text>
+<text x="42" y="157" text-anchor="end" class="m">÷2</text>
+<rect x="49" y="135" width="44" height="36" rx="2" fill="rgb(44,127,222)"/>
+<text x="71" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">58</text>
+<text x="71" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">±21 · CTA 83.3</text>
+<rect x="95" y="135" width="44" height="36" rx="2" fill="rgb(48,134,230)"/>
+<text x="117" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">54</text>
+<text x="117" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">±13 · CTA 83.4</text>
+<rect x="141" y="135" width="44" height="36" rx="2" fill="rgb(40,120,214)"/>
+<text x="163" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">62</text>
+<text x="163" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">±20 · CTA 82.9</text>
+<rect x="187" y="135" width="44" height="36" rx="2" fill="rgb(36,113,206)"/>
+<text x="209" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">66</text>
+<text x="209" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">±23 · CTA 82.6</text>
+<rect x="233" y="135" width="44" height="36" rx="2" fill="rgb(44,127,222)"/>
+<text x="255" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">58</text>
+<text x="255" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">±25 · CTA 83.0</text>
+<rect x="279" y="135" width="44" height="36" rx="2" fill="rgb(55,142,237)"/>
+<text x="301" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">49</text>
+<text x="301" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±30 · CTA 82.6</text>
+<rect x="325" y="135" width="44" height="36" rx="2" fill="rgb(42,124,219)"/>
+<text x="347" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">59</text>
+<text x="347" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">±27 · CTA 82.0</text>
+<rect x="371" y="135" width="44" height="36" rx="2" fill="rgb(40,121,215)"/>
+<text x="393" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">61</text>
+<text x="393" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">±24 · CTA 82.6</text>
+<rect x="417" y="135" width="44" height="36" rx="2" fill="rgb(30,103,192)"/>
+<text x="439" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">73</text>
+<text x="439" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">±21 · CTA 82.1</text>
+<text x="42" y="195" text-anchor="end" class="m">÷3</text>
+<rect x="49" y="173" width="44" height="36" rx="2" fill="rgb(127,183,243)"/>
+<text x="71" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">26</text>
+<text x="71" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±11 · CTA 83.6</text>
+<rect x="95" y="173" width="44" height="36" rx="2" fill="rgb(101,168,241)"/>
+<text x="117" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">35</text>
+<text x="117" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±12 · CTA 83.1</text>
+<rect x="141" y="173" width="44" height="36" rx="2" fill="rgb(117,177,242)"/>
+<text x="163" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">30</text>
+<text x="163" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±13 · CTA 83.3</text>
+<rect x="187" y="173" width="44" height="36" rx="2" fill="rgb(87,160,240)"/>
+<text x="209" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">39</text>
+<text x="209" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±16 · CTA 83.0</text>
+<rect x="233" y="173" width="44" height="36" rx="2" fill="rgb(71,151,238)"/>
+<text x="255" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">44</text>
+<text x="255" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±22 · CTA 82.8</text>
+<rect x="279" y="173" width="44" height="36" rx="2" fill="rgb(111,174,242)"/>
+<text x="301" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">32</text>
+<text x="301" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±14 · CTA 82.1</text>
+<rect x="325" y="173" width="44" height="36" rx="2" fill="rgb(95,165,240)"/>
+<text x="347" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">37</text>
+<text x="347" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±23 · CTA 81.7</text>
+<rect x="371" y="173" width="44" height="36" rx="2" fill="rgb(54,142,237)"/>
+<text x="393" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">49</text>
+<text x="393" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±8 · CTA 82.2</text>
+<rect x="417" y="173" width="44" height="36" rx="2" fill="rgb(64,147,238)"/>
+<text x="439" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">46</text>
+<text x="439" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±12 · CTA 81.7</text>
+<text x="42" y="233" text-anchor="end" class="m">÷4</text>
+<rect x="49" y="211" width="44" height="36" rx="2" fill="rgb(144,192,245)"/>
+<text x="71" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">21</text>
+<text x="71" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±10 · CTA 83.2</text>
+<rect x="95" y="211" width="44" height="36" rx="2" fill="rgb(169,207,249)"/>
+<text x="117" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">12</text>
+<text x="117" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±5 · CTA 83.1</text>
+<rect x="141" y="211" width="44" height="36" rx="2" fill="rgb(151,196,246)"/>
+<text x="163" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">19</text>
+<text x="163" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±8 · CTA 82.6</text>
+<rect x="187" y="211" width="44" height="36" rx="2" fill="rgb(149,195,246)"/>
+<text x="209" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">19</text>
+<text x="209" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±18 · CTA 82.4</text>
+<rect x="233" y="211" width="44" height="36" rx="2" fill="rgb(159,201,247)"/>
+<text x="255" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">16</text>
+<text x="255" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±5 · CTA 82.7</text>
+<rect x="279" y="211" width="44" height="36" rx="2" fill="rgb(136,188,245)"/>
+<text x="301" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">24</text>
+<text x="301" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±5 · CTA 82.8</text>
+<rect x="325" y="211" width="44" height="36" rx="2" fill="rgb(165,205,248)"/>
+<text x="347" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">14</text>
+<text x="347" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±5 · CTA 81.7</text>
+<rect x="371" y="211" width="44" height="36" rx="2" fill="rgb(142,191,245)"/>
+<text x="393" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">22</text>
+<text x="393" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±6 · CTA 81.6</text>
+<rect x="417" y="211" width="44" height="36" rx="2" fill="rgb(144,192,245)"/>
+<text x="439" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">21</text>
+<text x="439" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±13 · CTA 81.7</text>
+<text x="42" y="271" text-anchor="end" class="m">÷6</text>
+<rect x="49" y="249" width="44" height="36" rx="2" fill="rgb(198,224,252)"/>
+<text x="71" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="71" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±2 · CTA 83.6</text>
+<rect x="95" y="249" width="44" height="36" rx="2" fill="rgb(198,224,252)"/>
+<text x="117" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="117" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±1 · CTA 83.2</text>
+<rect x="141" y="249" width="44" height="36" rx="2" fill="rgb(200,225,252)"/>
+<text x="163" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="163" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±1 · CTA 83.1</text>
+<rect x="187" y="249" width="44" height="36" rx="2" fill="rgb(174,210,249)"/>
+<text x="209" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">11</text>
+<text x="209" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±19 · CTA 82.5</text>
+<rect x="233" y="249" width="44" height="36" rx="2" fill="rgb(196,222,252)"/>
+<text x="255" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">3</text>
+<text x="255" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±1 · CTA 83.1</text>
+<rect x="279" y="249" width="44" height="36" rx="2" fill="rgb(196,222,252)"/>
+<text x="301" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">3</text>
+<text x="301" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±3 · CTA 82.8</text>
+<rect x="325" y="249" width="44" height="36" rx="2" fill="rgb(194,221,252)"/>
+<text x="347" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">4</text>
+<text x="347" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±2 · CTA 82.0</text>
+<rect x="371" y="249" width="44" height="36" rx="2" fill="rgb(192,220,251)"/>
+<text x="393" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">4</text>
+<text x="393" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±2 · CTA 81.4</text>
+<rect x="417" y="249" width="44" height="36" rx="2" fill="rgb(191,220,251)"/>
+<text x="439" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">4</text>
+<text x="439" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">±2 · CTA 82.0</text>
+<text x="71" y="299" text-anchor="middle" class="m" style="font-size:10px">0</text>
+<text x="117" y="299" text-anchor="middle" class="m" style="font-size:10px">10</text>
+<text x="163" y="299" text-anchor="middle" class="m" style="font-size:10px">50</text>
+<text x="209" y="299" text-anchor="middle" class="m" style="font-size:10px">100</text>
+<text x="255" y="299" text-anchor="middle" class="m" style="font-size:10px">150</text>
+<text x="301" y="299" text-anchor="middle" class="m" style="font-size:10px">300</text>
+<text x="347" y="299" text-anchor="middle" class="m" style="font-size:10px">1000</text>
+<text x="393" y="299" text-anchor="middle" class="m" style="font-size:10px">2000</text>
+<text x="439" y="299" text-anchor="middle" class="m" style="font-size:10px">5000</text>
+<text x="255" y="316" text-anchor="middle" class="m">Flipped labels</text></g>
+<g transform="translate(492 36)">
+<text x="255" y="13" text-anchor="middle" class="t">Seed 0</text>
+<text x="42" y="43" text-anchor="end" class="m">÷1</text>
+<rect x="49" y="21" width="44" height="36" rx="2" fill="rgb(14,61,127)"/>
+<text x="71" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="71" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 85.3</text>
+<rect x="95" y="21" width="44" height="36" rx="2" fill="rgb(14,62,128)"/>
+<text x="117" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="117" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.3</text>
+<rect x="141" y="21" width="44" height="36" rx="2" fill="rgb(15,63,129)"/>
+<text x="163" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="163" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.0</text>
+<rect x="187" y="21" width="44" height="36" rx="2" fill="rgb(18,71,144)"/>
+<text x="209" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">93</text>
+<text x="209" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.9</text>
+<rect x="233" y="21" width="44" height="36" rx="2" fill="rgb(18,72,145)"/>
+<text x="255" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">93</text>
+<text x="255" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.5</text>
+<rect x="279" y="21" width="44" height="36" rx="2" fill="rgb(15,63,130)"/>
+<text x="301" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="301" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.8</text>
+<rect x="325" y="21" width="44" height="36" rx="2" fill="rgb(14,61,126)"/>
+<text x="347" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="347" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.7</text>
+<rect x="371" y="21" width="44" height="36" rx="2" fill="rgb(15,64,131)"/>
+<text x="393" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="393" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 80.4</text>
+<rect x="417" y="21" width="44" height="36" rx="2" fill="rgb(14,61,126)"/>
+<text x="439" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="439" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.5</text>
+<text x="42" y="81" text-anchor="end" class="m">÷1.25</text>
+<rect x="49" y="59" width="44" height="36" rx="2" fill="rgb(23,86,170)"/>
+<text x="71" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">84</text>
+<text x="71" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.4</text>
+<rect x="95" y="59" width="44" height="36" rx="2" fill="rgb(21,80,160)"/>
+<text x="117" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">88</text>
+<text x="117" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.2</text>
+<rect x="141" y="59" width="44" height="36" rx="2" fill="rgb(18,73,146)"/>
+<text x="163" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">93</text>
+<text x="163" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 84.0</text>
+<rect x="187" y="59" width="44" height="36" rx="2" fill="rgb(20,77,155)"/>
+<text x="209" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">90</text>
+<text x="209" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.9</text>
+<rect x="233" y="59" width="44" height="36" rx="2" fill="rgb(20,77,154)"/>
+<text x="255" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">90</text>
+<text x="255" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.4</text>
+<rect x="279" y="59" width="44" height="36" rx="2" fill="rgb(21,81,162)"/>
+<text x="301" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">87</text>
+<text x="301" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.7</text>
+<rect x="325" y="59" width="44" height="36" rx="2" fill="rgb(20,78,157)"/>
+<text x="347" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">89</text>
+<text x="347" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.3</text>
+<rect x="371" y="59" width="44" height="36" rx="2" fill="rgb(17,69,140)"/>
+<text x="393" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">95</text>
+<text x="393" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.8</text>
+<rect x="417" y="59" width="44" height="36" rx="2" fill="rgb(16,68,139)"/>
+<text x="439" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">95</text>
+<text x="439" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.7</text>
+<text x="42" y="119" text-anchor="end" class="m">÷1.5</text>
+<rect x="49" y="97" width="44" height="36" rx="2" fill="rgb(47,132,228)"/>
+<text x="71" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">54</text>
+<text x="71" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.6</text>
+<rect x="95" y="97" width="44" height="36" rx="2" fill="rgb(26,93,180)"/>
+<text x="117" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">79</text>
+<text x="117" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.7</text>
+<rect x="141" y="97" width="44" height="36" rx="2" fill="rgb(25,91,177)"/>
+<text x="163" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">81</text>
+<text x="163" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="187" y="97" width="44" height="36" rx="2" fill="rgb(20,80,159)"/>
+<text x="209" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">88</text>
+<text x="209" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.8</text>
+<rect x="233" y="97" width="44" height="36" rx="2" fill="rgb(21,82,163)"/>
+<text x="255" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">87</text>
+<text x="255" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="279" y="97" width="44" height="36" rx="2" fill="rgb(50,138,235)"/>
+<text x="301" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">51</text>
+<text x="301" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.7</text>
+<rect x="325" y="97" width="44" height="36" rx="2" fill="rgb(25,91,177)"/>
+<text x="347" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">81</text>
+<text x="347" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.6</text>
+<rect x="371" y="97" width="44" height="36" rx="2" fill="rgb(18,73,147)"/>
+<text x="393" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">92</text>
+<text x="393" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.5</text>
+<rect x="417" y="97" width="44" height="36" rx="2" fill="rgb(37,116,210)"/>
+<text x="439" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">64</text>
+<text x="439" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.4</text>
+<text x="42" y="157" text-anchor="end" class="m">÷2</text>
+<rect x="49" y="135" width="44" height="36" rx="2" fill="rgb(136,188,245)"/>
+<text x="71" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">24</text>
+<text x="71" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.9</text>
+<rect x="95" y="135" width="44" height="36" rx="2" fill="rgb(62,146,238)"/>
+<text x="117" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">47</text>
+<text x="117" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.6</text>
+<rect x="141" y="135" width="44" height="36" rx="2" fill="rgb(49,136,233)"/>
+<text x="163" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">52</text>
+<text x="163" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.6</text>
+<rect x="187" y="135" width="44" height="36" rx="2" fill="rgb(108,172,241)"/>
+<text x="209" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">33</text>
+<text x="209" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.7</text>
+<rect x="233" y="135" width="44" height="36" rx="2" fill="rgb(75,154,239)"/>
+<text x="255" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">43</text>
+<text x="255" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.4</text>
+<rect x="279" y="135" width="44" height="36" rx="2" fill="rgb(164,204,248)"/>
+<text x="301" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">14</text>
+<text x="301" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.8</text>
+<rect x="325" y="135" width="44" height="36" rx="2" fill="rgb(135,187,244)"/>
+<text x="347" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">24</text>
+<text x="347" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.4</text>
+<rect x="371" y="135" width="44" height="36" rx="2" fill="rgb(42,124,219)"/>
+<text x="393" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">59</text>
+<text x="393" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.9</text>
+<rect x="417" y="135" width="44" height="36" rx="2" fill="rgb(61,146,238)"/>
+<text x="439" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">47</text>
+<text x="439" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.4</text>
+<text x="42" y="195" text-anchor="end" class="m">÷3</text>
+<rect x="49" y="173" width="44" height="36" rx="2" fill="rgb(153,198,247)"/>
+<text x="71" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">18</text>
+<text x="71" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.6</text>
+<rect x="95" y="173" width="44" height="36" rx="2" fill="rgb(133,186,244)"/>
+<text x="117" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">25</text>
+<text x="117" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.7</text>
+<rect x="141" y="173" width="44" height="36" rx="2" fill="rgb(161,202,247)"/>
+<text x="163" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">15</text>
+<text x="163" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.0</text>
+<rect x="187" y="173" width="44" height="36" rx="2" fill="rgb(89,161,240)"/>
+<text x="209" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">39</text>
+<text x="209" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 85.3</text>
+<rect x="233" y="173" width="44" height="36" rx="2" fill="rgb(38,118,212)"/>
+<text x="255" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">63</text>
+<text x="255" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.1</text>
+<rect x="279" y="173" width="44" height="36" rx="2" fill="rgb(128,183,244)"/>
+<text x="301" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">26</text>
+<text x="301" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.5</text>
+<rect x="325" y="173" width="44" height="36" rx="2" fill="rgb(115,176,242)"/>
+<text x="347" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">30</text>
+<text x="347" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.1</text>
+<rect x="371" y="173" width="44" height="36" rx="2" fill="rgb(48,135,231)"/>
+<text x="393" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">53</text>
+<text x="393" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.4</text>
+<rect x="417" y="173" width="44" height="36" rx="2" fill="rgb(70,151,238)"/>
+<text x="439" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">44</text>
+<text x="439" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 80.7</text>
+<text x="42" y="233" text-anchor="end" class="m">÷4</text>
+<rect x="49" y="211" width="44" height="36" rx="2" fill="rgb(136,188,245)"/>
+<text x="71" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">23</text>
+<text x="71" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.5</text>
+<rect x="95" y="211" width="44" height="36" rx="2" fill="rgb(176,211,249)"/>
+<text x="117" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">10</text>
+<text x="117" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.7</text>
+<rect x="141" y="211" width="44" height="36" rx="2" fill="rgb(148,195,246)"/>
+<text x="163" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">20</text>
+<text x="163" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.0</text>
+<rect x="187" y="211" width="44" height="36" rx="2" fill="rgb(179,212,250)"/>
+<text x="209" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">9</text>
+<text x="209" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.2</text>
+<rect x="233" y="211" width="44" height="36" rx="2" fill="rgb(175,210,249)"/>
+<text x="255" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">10</text>
+<text x="255" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.8</text>
+<rect x="279" y="211" width="44" height="36" rx="2" fill="rgb(155,199,247)"/>
+<text x="301" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">17</text>
+<text x="301" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.0</text>
+<rect x="325" y="211" width="44" height="36" rx="2" fill="rgb(174,210,249)"/>
+<text x="347" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">11</text>
+<text x="347" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.2</text>
+<rect x="371" y="211" width="44" height="36" rx="2" fill="rgb(165,205,248)"/>
+<text x="393" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">14</text>
+<text x="393" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.8</text>
+<rect x="417" y="211" width="44" height="36" rx="2" fill="rgb(189,218,251)"/>
+<text x="439" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">5</text>
+<text x="439" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.3</text>
+<text x="42" y="271" text-anchor="end" class="m">÷6</text>
+<rect x="49" y="249" width="44" height="36" rx="2" fill="rgb(200,225,252)"/>
+<text x="71" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="71" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.2</text>
+<rect x="95" y="249" width="44" height="36" rx="2" fill="rgb(196,222,252)"/>
+<text x="117" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">3</text>
+<text x="117" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.7</text>
+<rect x="141" y="249" width="44" height="36" rx="2" fill="rgb(202,226,253)"/>
+<text x="163" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="163" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.1</text>
+<rect x="187" y="249" width="44" height="36" rx="2" fill="rgb(196,222,252)"/>
+<text x="209" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">3</text>
+<text x="209" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.5</text>
+<rect x="233" y="249" width="44" height="36" rx="2" fill="rgb(199,224,252)"/>
+<text x="255" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="255" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.9</text>
+<rect x="279" y="249" width="44" height="36" rx="2" fill="rgb(201,225,253)"/>
+<text x="301" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="301" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.6</text>
+<rect x="325" y="249" width="44" height="36" rx="2" fill="rgb(190,219,251)"/>
+<text x="347" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">5</text>
+<text x="347" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.5</text>
+<rect x="371" y="249" width="44" height="36" rx="2" fill="rgb(197,223,252)"/>
+<text x="393" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="393" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.0</text>
+<rect x="417" y="249" width="44" height="36" rx="2" fill="rgb(190,219,251)"/>
+<text x="439" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">5</text>
+<text x="439" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.3</text>
+<text x="71" y="299" text-anchor="middle" class="m" style="font-size:10px">0</text>
+<text x="117" y="299" text-anchor="middle" class="m" style="font-size:10px">10</text>
+<text x="163" y="299" text-anchor="middle" class="m" style="font-size:10px">50</text>
+<text x="209" y="299" text-anchor="middle" class="m" style="font-size:10px">100</text>
+<text x="255" y="299" text-anchor="middle" class="m" style="font-size:10px">150</text>
+<text x="301" y="299" text-anchor="middle" class="m" style="font-size:10px">300</text>
+<text x="347" y="299" text-anchor="middle" class="m" style="font-size:10px">1000</text>
+<text x="393" y="299" text-anchor="middle" class="m" style="font-size:10px">2000</text>
+<text x="439" y="299" text-anchor="middle" class="m" style="font-size:10px">5000</text>
+<text x="255" y="316" text-anchor="middle" class="m">Flipped labels</text></g>
+<g transform="translate(974 36)">
+<text x="255" y="13" text-anchor="middle" class="t">Seed 1</text>
+<text x="42" y="43" text-anchor="end" class="m">÷1</text>
+<rect x="49" y="21" width="44" height="36" rx="2" fill="rgb(26,94,181)"/>
+<text x="71" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">79</text>
+<text x="71" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.4</text>
+<rect x="95" y="21" width="44" height="36" rx="2" fill="rgb(20,77,155)"/>
+<text x="117" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">90</text>
+<text x="117" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.3</text>
+<rect x="141" y="21" width="44" height="36" rx="2" fill="rgb(16,65,134)"/>
+<text x="163" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">97</text>
+<text x="163" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.8</text>
+<rect x="187" y="21" width="44" height="36" rx="2" fill="rgb(22,85,169)"/>
+<text x="209" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">85</text>
+<text x="209" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.8</text>
+<rect x="233" y="21" width="44" height="36" rx="2" fill="rgb(16,68,138)"/>
+<text x="255" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">96</text>
+<text x="255" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 85.1</text>
+<rect x="279" y="21" width="44" height="36" rx="2" fill="rgb(45,129,225)"/>
+<text x="301" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">56</text>
+<text x="301" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.7</text>
+<rect x="325" y="21" width="44" height="36" rx="2" fill="rgb(14,62,128)"/>
+<text x="347" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="347" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.7</text>
+<rect x="371" y="21" width="44" height="36" rx="2" fill="rgb(15,63,129)"/>
+<text x="393" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="393" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.6</text>
+<rect x="417" y="21" width="44" height="36" rx="2" fill="rgb(17,69,140)"/>
+<text x="439" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">95</text>
+<text x="439" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.4</text>
+<text x="42" y="81" text-anchor="end" class="m">÷1.25</text>
+<rect x="49" y="59" width="44" height="36" rx="2" fill="rgb(15,63,130)"/>
+<text x="71" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="71" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.9</text>
+<rect x="95" y="59" width="44" height="36" rx="2" fill="rgb(23,86,170)"/>
+<text x="117" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">84</text>
+<text x="117" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.3</text>
+<rect x="141" y="59" width="44" height="36" rx="2" fill="rgb(39,119,213)"/>
+<text x="163" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">63</text>
+<text x="163" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.2</text>
+<rect x="187" y="59" width="44" height="36" rx="2" fill="rgb(39,118,212)"/>
+<text x="209" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">63</text>
+<text x="209" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="233" y="59" width="44" height="36" rx="2" fill="rgb(14,62,127)"/>
+<text x="255" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="255" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.9</text>
+<rect x="279" y="59" width="44" height="36" rx="2" fill="rgb(15,63,130)"/>
+<text x="301" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="301" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.0</text>
+<rect x="325" y="59" width="44" height="36" rx="2" fill="rgb(22,84,166)"/>
+<text x="347" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">86</text>
+<text x="347" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="371" y="59" width="44" height="36" rx="2" fill="rgb(27,95,182)"/>
+<text x="393" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">78</text>
+<text x="393" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.3</text>
+<rect x="417" y="59" width="44" height="36" rx="2" fill="rgb(20,79,158)"/>
+<text x="439" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">88</text>
+<text x="439" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.3</text>
+<text x="42" y="119" text-anchor="end" class="m">÷1.5</text>
+<rect x="49" y="97" width="44" height="36" rx="2" fill="rgb(124,181,243)"/>
+<text x="71" y="114" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">27</text>
+<text x="71" y="126" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.3</text>
+<rect x="95" y="97" width="44" height="36" rx="2" fill="rgb(23,86,171)"/>
+<text x="117" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">84</text>
+<text x="117" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.5</text>
+<rect x="141" y="97" width="44" height="36" rx="2" fill="rgb(37,116,209)"/>
+<text x="163" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">64</text>
+<text x="163" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.7</text>
+<rect x="187" y="97" width="44" height="36" rx="2" fill="rgb(22,85,168)"/>
+<text x="209" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">85</text>
+<text x="209" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.6</text>
+<rect x="233" y="97" width="44" height="36" rx="2" fill="rgb(45,130,225)"/>
+<text x="255" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">56</text>
+<text x="255" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.5</text>
+<rect x="279" y="97" width="44" height="36" rx="2" fill="rgb(16,65,134)"/>
+<text x="301" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">97</text>
+<text x="301" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="325" y="97" width="44" height="36" rx="2" fill="rgb(33,107,198)"/>
+<text x="347" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">70</text>
+<text x="347" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="371" y="97" width="44" height="36" rx="2" fill="rgb(186,217,251)"/>
+<text x="393" y="114" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">6</text>
+<text x="393" y="126" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.5</text>
+<rect x="417" y="97" width="44" height="36" rx="2" fill="rgb(26,94,181)"/>
+<text x="439" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">79</text>
+<text x="439" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 80.3</text>
+<text x="42" y="157" text-anchor="end" class="m">÷2</text>
+<rect x="49" y="135" width="44" height="36" rx="2" fill="rgb(31,103,193)"/>
+<text x="71" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">73</text>
+<text x="71" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.2</text>
+<rect x="95" y="135" width="44" height="36" rx="2" fill="rgb(40,121,215)"/>
+<text x="117" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">61</text>
+<text x="117" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.1</text>
+<rect x="141" y="135" width="44" height="36" rx="2" fill="rgb(49,136,233)"/>
+<text x="163" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">52</text>
+<text x="163" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.3</text>
+<rect x="187" y="135" width="44" height="36" rx="2" fill="rgb(38,117,211)"/>
+<text x="209" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">64</text>
+<text x="209" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.0</text>
+<rect x="233" y="135" width="44" height="36" rx="2" fill="rgb(34,109,201)"/>
+<text x="255" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">69</text>
+<text x="255" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.2</text>
+<rect x="279" y="135" width="44" height="36" rx="2" fill="rgb(64,147,238)"/>
+<text x="301" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">46</text>
+<text x="301" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.8</text>
+<rect x="325" y="135" width="44" height="36" rx="2" fill="rgb(23,88,173)"/>
+<text x="347" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">83</text>
+<text x="347" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="371" y="135" width="44" height="36" rx="2" fill="rgb(70,151,238)"/>
+<text x="393" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">44</text>
+<text x="393" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.4</text>
+<rect x="417" y="135" width="44" height="36" rx="2" fill="rgb(32,106,197)"/>
+<text x="439" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">71</text>
+<text x="439" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<text x="42" y="195" text-anchor="end" class="m">÷3</text>
+<rect x="49" y="173" width="44" height="36" rx="2" fill="rgb(150,196,246)"/>
+<text x="71" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">19</text>
+<text x="71" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.1</text>
+<rect x="95" y="173" width="44" height="36" rx="2" fill="rgb(145,193,246)"/>
+<text x="117" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">21</text>
+<text x="117" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.5</text>
+<rect x="141" y="173" width="44" height="36" rx="2" fill="rgb(68,149,238)"/>
+<text x="163" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">45</text>
+<text x="163" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.9</text>
+<rect x="187" y="173" width="44" height="36" rx="2" fill="rgb(36,114,207)"/>
+<text x="209" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">66</text>
+<text x="209" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.6</text>
+<rect x="233" y="173" width="44" height="36" rx="2" fill="rgb(109,172,241)"/>
+<text x="255" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">32</text>
+<text x="255" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.6</text>
+<rect x="279" y="173" width="44" height="36" rx="2" fill="rgb(149,195,246)"/>
+<text x="301" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">19</text>
+<text x="301" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.0</text>
+<rect x="325" y="173" width="44" height="36" rx="2" fill="rgb(64,147,238)"/>
+<text x="347" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">46</text>
+<text x="347" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.7</text>
+<rect x="371" y="173" width="44" height="36" rx="2" fill="rgb(95,165,240)"/>
+<text x="393" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">37</text>
+<text x="393" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.0</text>
+<rect x="417" y="173" width="44" height="36" rx="2" fill="rgb(101,168,241)"/>
+<text x="439" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">35</text>
+<text x="439" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 80.7</text>
+<text x="42" y="233" text-anchor="end" class="m">÷4</text>
+<rect x="49" y="211" width="44" height="36" rx="2" fill="rgb(176,211,249)"/>
+<text x="71" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">10</text>
+<text x="71" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.7</text>
+<rect x="95" y="211" width="44" height="36" rx="2" fill="rgb(160,202,247)"/>
+<text x="117" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">16</text>
+<text x="117" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 85.3</text>
+<rect x="141" y="211" width="44" height="36" rx="2" fill="rgb(168,206,248)"/>
+<text x="163" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">13</text>
+<text x="163" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.8</text>
+<rect x="187" y="211" width="44" height="36" rx="2" fill="rgb(186,217,251)"/>
+<text x="209" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">6</text>
+<text x="209" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.5</text>
+<rect x="233" y="211" width="44" height="36" rx="2" fill="rgb(153,198,247)"/>
+<text x="255" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">18</text>
+<text x="255" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.4</text>
+<rect x="279" y="211" width="44" height="36" rx="2" fill="rgb(126,182,243)"/>
+<text x="301" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">27</text>
+<text x="301" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.3</text>
+<rect x="325" y="211" width="44" height="36" rx="2" fill="rgb(162,203,248)"/>
+<text x="347" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">15</text>
+<text x="347" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.4</text>
+<rect x="371" y="211" width="44" height="36" rx="2" fill="rgb(141,191,245)"/>
+<text x="393" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">22</text>
+<text x="393" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.4</text>
+<rect x="417" y="211" width="44" height="36" rx="2" fill="rgb(78,155,239)"/>
+<text x="439" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">42</text>
+<text x="439" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.4</text>
+<text x="42" y="271" text-anchor="end" class="m">÷6</text>
+<rect x="49" y="249" width="44" height="36" rx="2" fill="rgb(200,225,252)"/>
+<text x="71" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="71" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.3</text>
+<rect x="95" y="249" width="44" height="36" rx="2" fill="rgb(202,226,253)"/>
+<text x="117" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="117" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.3</text>
+<rect x="141" y="249" width="44" height="36" rx="2" fill="rgb(201,225,253)"/>
+<text x="163" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="163" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.3</text>
+<rect x="187" y="249" width="44" height="36" rx="2" fill="rgb(199,224,252)"/>
+<text x="209" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="209" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.2</text>
+<rect x="233" y="249" width="44" height="36" rx="2" fill="rgb(196,222,252)"/>
+<text x="255" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">3</text>
+<text x="255" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.5</text>
+<rect x="279" y="249" width="44" height="36" rx="2" fill="rgb(201,226,253)"/>
+<text x="301" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="301" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.1</text>
+<rect x="325" y="249" width="44" height="36" rx="2" fill="rgb(200,225,253)"/>
+<text x="347" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="347" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.6</text>
+<rect x="371" y="249" width="44" height="36" rx="2" fill="rgb(198,223,252)"/>
+<text x="393" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="393" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 80.7</text>
+<rect x="417" y="249" width="44" height="36" rx="2" fill="rgb(188,218,251)"/>
+<text x="439" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">6</text>
+<text x="439" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.8</text>
+<text x="71" y="299" text-anchor="middle" class="m" style="font-size:10px">0</text>
+<text x="117" y="299" text-anchor="middle" class="m" style="font-size:10px">10</text>
+<text x="163" y="299" text-anchor="middle" class="m" style="font-size:10px">50</text>
+<text x="209" y="299" text-anchor="middle" class="m" style="font-size:10px">100</text>
+<text x="255" y="299" text-anchor="middle" class="m" style="font-size:10px">150</text>
+<text x="301" y="299" text-anchor="middle" class="m" style="font-size:10px">300</text>
+<text x="347" y="299" text-anchor="middle" class="m" style="font-size:10px">1000</text>
+<text x="393" y="299" text-anchor="middle" class="m" style="font-size:10px">2000</text>
+<text x="439" y="299" text-anchor="middle" class="m" style="font-size:10px">5000</text>
+<text x="255" y="316" text-anchor="middle" class="m">Flipped labels</text></g>
+<g transform="translate(10 366)">
+<text x="255" y="13" text-anchor="middle" class="t">Seed 2</text>
+<text x="42" y="43" text-anchor="end" class="m">÷1</text>
+<rect x="49" y="21" width="44" height="36" rx="2" fill="rgb(15,63,129)"/>
+<text x="71" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="71" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.4</text>
+<rect x="95" y="21" width="44" height="36" rx="2" fill="rgb(15,63,129)"/>
+<text x="117" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="117" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.8</text>
+<rect x="141" y="21" width="44" height="36" rx="2" fill="rgb(15,63,129)"/>
+<text x="163" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="163" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.6</text>
+<rect x="187" y="21" width="44" height="36" rx="2" fill="rgb(17,69,141)"/>
+<text x="209" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">95</text>
+<text x="209" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.1</text>
+<rect x="233" y="21" width="44" height="36" rx="2" fill="rgb(14,61,127)"/>
+<text x="255" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="255" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 84.2</text>
+<rect x="279" y="21" width="44" height="36" rx="2" fill="rgb(14,61,127)"/>
+<text x="301" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="301" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="325" y="21" width="44" height="36" rx="2" fill="rgb(26,92,179)"/>
+<text x="347" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">80</text>
+<text x="347" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="371" y="21" width="44" height="36" rx="2" fill="rgb(14,62,127)"/>
+<text x="393" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="393" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.7</text>
+<rect x="417" y="21" width="44" height="36" rx="2" fill="rgb(14,61,126)"/>
+<text x="439" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="439" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.0</text>
+<text x="42" y="81" text-anchor="end" class="m">÷1.25</text>
+<rect x="49" y="59" width="44" height="36" rx="2" fill="rgb(17,71,143)"/>
+<text x="71" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">94</text>
+<text x="71" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.5</text>
+<rect x="95" y="59" width="44" height="36" rx="2" fill="rgb(17,68,139)"/>
+<text x="117" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">95</text>
+<text x="117" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.3</text>
+<rect x="141" y="59" width="44" height="36" rx="2" fill="rgb(41,122,216)"/>
+<text x="163" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">61</text>
+<text x="163" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.2</text>
+<rect x="187" y="59" width="44" height="36" rx="2" fill="rgb(27,96,184)"/>
+<text x="209" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">77</text>
+<text x="209" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="233" y="59" width="44" height="36" rx="2" fill="rgb(14,61,127)"/>
+<text x="255" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="255" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.7</text>
+<rect x="279" y="59" width="44" height="36" rx="2" fill="rgb(49,136,232)"/>
+<text x="301" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">52</text>
+<text x="301" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.2</text>
+<rect x="325" y="59" width="44" height="36" rx="2" fill="rgb(42,125,220)"/>
+<text x="347" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">59</text>
+<text x="347" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.4</text>
+<rect x="371" y="59" width="44" height="36" rx="2" fill="rgb(39,119,213)"/>
+<text x="393" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">63</text>
+<text x="393" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.3</text>
+<rect x="417" y="59" width="44" height="36" rx="2" fill="rgb(16,67,137)"/>
+<text x="439" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">96</text>
+<text x="439" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.9</text>
+<text x="42" y="119" text-anchor="end" class="m">÷1.5</text>
+<rect x="49" y="97" width="44" height="36" rx="2" fill="rgb(57,144,237)"/>
+<text x="71" y="114" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">48</text>
+<text x="71" y="126" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.6</text>
+<rect x="95" y="97" width="44" height="36" rx="2" fill="rgb(50,138,235)"/>
+<text x="117" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">51</text>
+<text x="117" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.8</text>
+<rect x="141" y="97" width="44" height="36" rx="2" fill="rgb(42,125,219)"/>
+<text x="163" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">59</text>
+<text x="163" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.5</text>
+<rect x="187" y="97" width="44" height="36" rx="2" fill="rgb(19,77,154)"/>
+<text x="209" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">90</text>
+<text x="209" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.3</text>
+<rect x="233" y="97" width="44" height="36" rx="2" fill="rgb(67,149,238)"/>
+<text x="255" y="114" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">45</text>
+<text x="255" y="126" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.6</text>
+<rect x="279" y="97" width="44" height="36" rx="2" fill="rgb(25,92,178)"/>
+<text x="301" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">80</text>
+<text x="301" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.1</text>
+<rect x="325" y="97" width="44" height="36" rx="2" fill="rgb(34,109,201)"/>
+<text x="347" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">69</text>
+<text x="347" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.6</text>
+<rect x="371" y="97" width="44" height="36" rx="2" fill="rgb(47,133,230)"/>
+<text x="393" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">54</text>
+<text x="393" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.7</text>
+<rect x="417" y="97" width="44" height="36" rx="2" fill="rgb(18,73,148)"/>
+<text x="439" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">92</text>
+<text x="439" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 80.3</text>
+<text x="42" y="157" text-anchor="end" class="m">÷2</text>
+<rect x="49" y="135" width="44" height="36" rx="2" fill="rgb(31,103,194)"/>
+<text x="71" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">72</text>
+<text x="71" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.6</text>
+<rect x="95" y="135" width="44" height="36" rx="2" fill="rgb(70,151,238)"/>
+<text x="117" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">44</text>
+<text x="117" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.7</text>
+<rect x="141" y="135" width="44" height="36" rx="2" fill="rgb(20,79,158)"/>
+<text x="163" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">88</text>
+<text x="163" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.4</text>
+<rect x="187" y="135" width="44" height="36" rx="2" fill="rgb(23,87,172)"/>
+<text x="209" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">83</text>
+<text x="209" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.5</text>
+<rect x="233" y="135" width="44" height="36" rx="2" fill="rgb(76,154,239)"/>
+<text x="255" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">42</text>
+<text x="255" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.0</text>
+<rect x="279" y="135" width="44" height="36" rx="2" fill="rgb(41,122,217)"/>
+<text x="301" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">61</text>
+<text x="301" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.6</text>
+<rect x="325" y="135" width="44" height="36" rx="2" fill="rgb(47,133,229)"/>
+<text x="347" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">54</text>
+<text x="347" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 80.9</text>
+<rect x="371" y="135" width="44" height="36" rx="2" fill="rgb(30,101,190)"/>
+<text x="393" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">74</text>
+<text x="393" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.1</text>
+<rect x="417" y="135" width="44" height="36" rx="2" fill="rgb(19,75,151)"/>
+<text x="439" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">91</text>
+<text x="439" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.3</text>
+<text x="42" y="195" text-anchor="end" class="m">÷3</text>
+<rect x="49" y="173" width="44" height="36" rx="2" fill="rgb(74,153,239)"/>
+<text x="71" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">43</text>
+<text x="71" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.5</text>
+<rect x="95" y="173" width="44" height="36" rx="2" fill="rgb(51,139,236)"/>
+<text x="117" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">50</text>
+<text x="117" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.7</text>
+<rect x="141" y="173" width="44" height="36" rx="2" fill="rgb(91,163,240)"/>
+<text x="163" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">38</text>
+<text x="163" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.0</text>
+<rect x="187" y="173" width="44" height="36" rx="2" fill="rgb(106,171,241)"/>
+<text x="209" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">33</text>
+<text x="209" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.9</text>
+<rect x="233" y="173" width="44" height="36" rx="2" fill="rgb(31,105,195)"/>
+<text x="255" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">72</text>
+<text x="255" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.8</text>
+<rect x="279" y="173" width="44" height="36" rx="2" fill="rgb(133,186,244)"/>
+<text x="301" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">24</text>
+<text x="301" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.1</text>
+<rect x="325" y="173" width="44" height="36" rx="2" fill="rgb(32,106,197)"/>
+<text x="347" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">71</text>
+<text x="347" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.2</text>
+<rect x="371" y="173" width="44" height="36" rx="2" fill="rgb(70,151,238)"/>
+<text x="393" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">44</text>
+<text x="393" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 80.7</text>
+<rect x="417" y="173" width="44" height="36" rx="2" fill="rgb(35,112,205)"/>
+<text x="439" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">67</text>
+<text x="439" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<text x="42" y="233" text-anchor="end" class="m">÷4</text>
+<rect x="49" y="211" width="44" height="36" rx="2" fill="rgb(165,205,248)"/>
+<text x="71" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">14</text>
+<text x="71" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.7</text>
+<rect x="95" y="211" width="44" height="36" rx="2" fill="rgb(172,209,249)"/>
+<text x="117" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">11</text>
+<text x="117" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.0</text>
+<rect x="141" y="211" width="44" height="36" rx="2" fill="rgb(112,174,242)"/>
+<text x="163" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">31</text>
+<text x="163" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.3</text>
+<rect x="187" y="211" width="44" height="36" rx="2" fill="rgb(51,139,236)"/>
+<text x="209" y="228" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">50</text>
+<text x="209" y="240" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.4</text>
+<rect x="233" y="211" width="44" height="36" rx="2" fill="rgb(166,205,248)"/>
+<text x="255" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">14</text>
+<text x="255" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.6</text>
+<rect x="279" y="211" width="44" height="36" rx="2" fill="rgb(143,192,245)"/>
+<text x="301" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">21</text>
+<text x="301" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.8</text>
+<rect x="325" y="211" width="44" height="36" rx="2" fill="rgb(144,193,245)"/>
+<text x="347" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">21</text>
+<text x="347" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 80.9</text>
+<rect x="371" y="211" width="44" height="36" rx="2" fill="rgb(149,195,246)"/>
+<text x="393" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">19</text>
+<text x="393" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.7</text>
+<rect x="417" y="211" width="44" height="36" rx="2" fill="rgb(163,203,248)"/>
+<text x="439" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">15</text>
+<text x="439" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.2</text>
+<text x="42" y="271" text-anchor="end" class="m">÷6</text>
+<rect x="49" y="249" width="44" height="36" rx="2" fill="rgb(202,226,253)"/>
+<text x="71" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="71" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.4</text>
+<rect x="95" y="249" width="44" height="36" rx="2" fill="rgb(194,221,252)"/>
+<text x="117" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">3</text>
+<text x="117" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.4</text>
+<rect x="141" y="249" width="44" height="36" rx="2" fill="rgb(201,225,253)"/>
+<text x="163" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="163" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.0</text>
+<rect x="187" y="249" width="44" height="36" rx="2" fill="rgb(201,225,253)"/>
+<text x="209" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="209" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.6</text>
+<rect x="233" y="249" width="44" height="36" rx="2" fill="rgb(198,224,252)"/>
+<text x="255" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="255" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.2</text>
+<rect x="279" y="249" width="44" height="36" rx="2" fill="rgb(199,224,252)"/>
+<text x="301" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="301" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.9</text>
+<rect x="325" y="249" width="44" height="36" rx="2" fill="rgb(198,224,252)"/>
+<text x="347" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="347" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.2</text>
+<rect x="371" y="249" width="44" height="36" rx="2" fill="rgb(193,221,252)"/>
+<text x="393" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">4</text>
+<text x="393" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.3</text>
+<rect x="417" y="249" width="44" height="36" rx="2" fill="rgb(199,224,252)"/>
+<text x="439" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="439" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.7</text>
+<text x="71" y="299" text-anchor="middle" class="m" style="font-size:10px">0</text>
+<text x="117" y="299" text-anchor="middle" class="m" style="font-size:10px">10</text>
+<text x="163" y="299" text-anchor="middle" class="m" style="font-size:10px">50</text>
+<text x="209" y="299" text-anchor="middle" class="m" style="font-size:10px">100</text>
+<text x="255" y="299" text-anchor="middle" class="m" style="font-size:10px">150</text>
+<text x="301" y="299" text-anchor="middle" class="m" style="font-size:10px">300</text>
+<text x="347" y="299" text-anchor="middle" class="m" style="font-size:10px">1000</text>
+<text x="393" y="299" text-anchor="middle" class="m" style="font-size:10px">2000</text>
+<text x="439" y="299" text-anchor="middle" class="m" style="font-size:10px">5000</text>
+<text x="255" y="316" text-anchor="middle" class="m">Flipped labels</text></g>
+<g transform="translate(492 366)">
+<text x="255" y="13" text-anchor="middle" class="t">Seed 3</text>
+<text x="42" y="43" text-anchor="end" class="m">÷1</text>
+<rect x="49" y="21" width="44" height="36" rx="2" fill="rgb(20,78,157)"/>
+<text x="71" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">89</text>
+<text x="71" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.6</text>
+<rect x="95" y="21" width="44" height="36" rx="2" fill="rgb(24,89,175)"/>
+<text x="117" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">82</text>
+<text x="117" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.7</text>
+<rect x="141" y="21" width="44" height="36" rx="2" fill="rgb(14,62,128)"/>
+<text x="163" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="163" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.1</text>
+<rect x="187" y="21" width="44" height="36" rx="2" fill="rgb(16,68,138)"/>
+<text x="209" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">96</text>
+<text x="209" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="233" y="21" width="44" height="36" rx="2" fill="rgb(16,68,138)"/>
+<text x="255" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">96</text>
+<text x="255" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.8</text>
+<rect x="279" y="21" width="44" height="36" rx="2" fill="rgb(14,62,128)"/>
+<text x="301" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="301" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="325" y="21" width="44" height="36" rx="2" fill="rgb(20,79,159)"/>
+<text x="347" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">88</text>
+<text x="347" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.6</text>
+<rect x="371" y="21" width="44" height="36" rx="2" fill="rgb(15,63,130)"/>
+<text x="393" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="393" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.2</text>
+<rect x="417" y="21" width="44" height="36" rx="2" fill="rgb(17,69,141)"/>
+<text x="439" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">95</text>
+<text x="439" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.5</text>
+<text x="42" y="81" text-anchor="end" class="m">÷1.25</text>
+<rect x="49" y="59" width="44" height="36" rx="2" fill="rgb(15,64,131)"/>
+<text x="71" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="71" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.7</text>
+<rect x="95" y="59" width="44" height="36" rx="2" fill="rgb(15,63,129)"/>
+<text x="117" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="117" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.3</text>
+<rect x="141" y="59" width="44" height="36" rx="2" fill="rgb(19,76,152)"/>
+<text x="163" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">91</text>
+<text x="163" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.6</text>
+<rect x="187" y="59" width="44" height="36" rx="2" fill="rgb(15,63,130)"/>
+<text x="209" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="209" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 80.9</text>
+<rect x="233" y="59" width="44" height="36" rx="2" fill="rgb(16,67,137)"/>
+<text x="255" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">96</text>
+<text x="255" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.9</text>
+<rect x="279" y="59" width="44" height="36" rx="2" fill="rgb(17,70,142)"/>
+<text x="301" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">94</text>
+<text x="301" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="325" y="59" width="44" height="36" rx="2" fill="rgb(16,67,136)"/>
+<text x="347" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">96</text>
+<text x="347" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.5</text>
+<rect x="371" y="59" width="44" height="36" rx="2" fill="rgb(16,65,134)"/>
+<text x="393" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">97</text>
+<text x="393" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.2</text>
+<rect x="417" y="59" width="44" height="36" rx="2" fill="rgb(14,62,128)"/>
+<text x="439" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="439" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.0</text>
+<text x="42" y="119" text-anchor="end" class="m">÷1.5</text>
+<rect x="49" y="97" width="44" height="36" rx="2" fill="rgb(20,78,156)"/>
+<text x="71" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">89</text>
+<text x="71" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 84.9</text>
+<rect x="95" y="97" width="44" height="36" rx="2" fill="rgb(15,65,133)"/>
+<text x="117" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">97</text>
+<text x="117" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.5</text>
+<rect x="141" y="97" width="44" height="36" rx="2" fill="rgb(15,64,131)"/>
+<text x="163" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="163" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.1</text>
+<rect x="187" y="97" width="44" height="36" rx="2" fill="rgb(17,69,140)"/>
+<text x="209" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">95</text>
+<text x="209" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.7</text>
+<rect x="233" y="97" width="44" height="36" rx="2" fill="rgb(15,65,133)"/>
+<text x="255" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="255" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.5</text>
+<rect x="279" y="97" width="44" height="36" rx="2" fill="rgb(15,64,132)"/>
+<text x="301" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="301" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.2</text>
+<rect x="325" y="97" width="44" height="36" rx="2" fill="rgb(16,67,137)"/>
+<text x="347" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">96</text>
+<text x="347" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.7</text>
+<rect x="371" y="97" width="44" height="36" rx="2" fill="rgb(16,66,134)"/>
+<text x="393" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">97</text>
+<text x="393" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.0</text>
+<rect x="417" y="97" width="44" height="36" rx="2" fill="rgb(15,63,130)"/>
+<text x="439" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="439" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.6</text>
+<text x="42" y="157" text-anchor="end" class="m">÷2</text>
+<rect x="49" y="135" width="44" height="36" rx="2" fill="rgb(50,138,235)"/>
+<text x="71" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">51</text>
+<text x="71" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.2</text>
+<rect x="95" y="135" width="44" height="36" rx="2" fill="rgb(74,153,239)"/>
+<text x="117" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">43</text>
+<text x="117" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.5</text>
+<rect x="141" y="135" width="44" height="36" rx="2" fill="rgb(82,157,239)"/>
+<text x="163" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">41</text>
+<text x="163" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.9</text>
+<rect x="187" y="135" width="44" height="36" rx="2" fill="rgb(43,126,221)"/>
+<text x="209" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">58</text>
+<text x="209" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.2</text>
+<rect x="233" y="135" width="44" height="36" rx="2" fill="rgb(94,164,240)"/>
+<text x="255" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">37</text>
+<text x="255" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.9</text>
+<rect x="279" y="135" width="44" height="36" rx="2" fill="rgb(113,175,242)"/>
+<text x="301" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">31</text>
+<text x="301" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.7</text>
+<rect x="325" y="135" width="44" height="36" rx="2" fill="rgb(63,147,238)"/>
+<text x="347" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">46</text>
+<text x="347" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.8</text>
+<rect x="371" y="135" width="44" height="36" rx="2" fill="rgb(104,170,241)"/>
+<text x="393" y="152" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">34</text>
+<text x="393" y="164" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.2</text>
+<rect x="417" y="135" width="44" height="36" rx="2" fill="rgb(43,126,221)"/>
+<text x="439" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">58</text>
+<text x="439" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.1</text>
+<text x="42" y="195" text-anchor="end" class="m">÷3</text>
+<rect x="49" y="173" width="44" height="36" rx="2" fill="rgb(146,194,246)"/>
+<text x="71" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">20</text>
+<text x="71" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.8</text>
+<rect x="95" y="173" width="44" height="36" rx="2" fill="rgb(81,157,239)"/>
+<text x="117" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">41</text>
+<text x="117" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.2</text>
+<rect x="141" y="173" width="44" height="36" rx="2" fill="rgb(159,201,247)"/>
+<text x="163" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">16</text>
+<text x="163" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.2</text>
+<rect x="187" y="173" width="44" height="36" rx="2" fill="rgb(114,176,242)"/>
+<text x="209" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">31</text>
+<text x="209" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.7</text>
+<rect x="233" y="173" width="44" height="36" rx="2" fill="rgb(133,186,244)"/>
+<text x="255" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">24</text>
+<text x="255" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.5</text>
+<rect x="279" y="173" width="44" height="36" rx="2" fill="rgb(103,170,241)"/>
+<text x="301" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">34</text>
+<text x="301" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 80.4</text>
+<rect x="325" y="173" width="44" height="36" rx="2" fill="rgb(177,211,250)"/>
+<text x="347" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">10</text>
+<text x="347" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.5</text>
+<rect x="371" y="173" width="44" height="36" rx="2" fill="rgb(46,131,227)"/>
+<text x="393" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">55</text>
+<text x="393" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 84.3</text>
+<rect x="417" y="173" width="44" height="36" rx="2" fill="rgb(65,148,238)"/>
+<text x="439" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">46</text>
+<text x="439" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.8</text>
+<text x="42" y="233" text-anchor="end" class="m">÷4</text>
+<rect x="49" y="211" width="44" height="36" rx="2" fill="rgb(94,164,240)"/>
+<text x="71" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">37</text>
+<text x="71" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.7</text>
+<rect x="95" y="211" width="44" height="36" rx="2" fill="rgb(151,196,246)"/>
+<text x="117" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">19</text>
+<text x="117" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.2</text>
+<rect x="141" y="211" width="44" height="36" rx="2" fill="rgb(151,197,246)"/>
+<text x="163" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">18</text>
+<text x="163" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.4</text>
+<rect x="187" y="211" width="44" height="36" rx="2" fill="rgb(168,207,248)"/>
+<text x="209" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">13</text>
+<text x="209" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.0</text>
+<rect x="233" y="211" width="44" height="36" rx="2" fill="rgb(161,202,247)"/>
+<text x="255" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">15</text>
+<text x="255" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.2</text>
+<rect x="279" y="211" width="44" height="36" rx="2" fill="rgb(116,177,242)"/>
+<text x="301" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">30</text>
+<text x="301" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.8</text>
+<rect x="325" y="211" width="44" height="36" rx="2" fill="rgb(179,213,250)"/>
+<text x="347" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">9</text>
+<text x="347" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.0</text>
+<rect x="371" y="211" width="44" height="36" rx="2" fill="rgb(116,176,242)"/>
+<text x="393" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">30</text>
+<text x="393" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.1</text>
+<rect x="417" y="211" width="44" height="36" rx="2" fill="rgb(139,190,245)"/>
+<text x="439" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">23</text>
+<text x="439" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.4</text>
+<text x="42" y="271" text-anchor="end" class="m">÷6</text>
+<rect x="49" y="249" width="44" height="36" rx="2" fill="rgb(202,226,253)"/>
+<text x="71" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="71" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.0</text>
+<rect x="95" y="249" width="44" height="36" rx="2" fill="rgb(201,226,253)"/>
+<text x="117" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">1</text>
+<text x="117" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.6</text>
+<rect x="141" y="249" width="44" height="36" rx="2" fill="rgb(200,225,252)"/>
+<text x="163" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="163" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.2</text>
+<rect x="187" y="249" width="44" height="36" rx="2" fill="rgb(194,221,252)"/>
+<text x="209" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">4</text>
+<text x="209" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.0</text>
+<rect x="233" y="249" width="44" height="36" rx="2" fill="rgb(196,222,252)"/>
+<text x="255" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">3</text>
+<text x="255" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.2</text>
+<rect x="279" y="249" width="44" height="36" rx="2" fill="rgb(199,224,252)"/>
+<text x="301" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">2</text>
+<text x="301" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 84.8</text>
+<rect x="325" y="249" width="44" height="36" rx="2" fill="rgb(194,221,252)"/>
+<text x="347" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">4</text>
+<text x="347" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.0</text>
+<rect x="371" y="249" width="44" height="36" rx="2" fill="rgb(187,217,251)"/>
+<text x="393" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">6</text>
+<text x="393" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.7</text>
+<rect x="417" y="249" width="44" height="36" rx="2" fill="rgb(190,219,251)"/>
+<text x="439" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">5</text>
+<text x="439" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.5</text>
+<text x="71" y="299" text-anchor="middle" class="m" style="font-size:10px">0</text>
+<text x="117" y="299" text-anchor="middle" class="m" style="font-size:10px">10</text>
+<text x="163" y="299" text-anchor="middle" class="m" style="font-size:10px">50</text>
+<text x="209" y="299" text-anchor="middle" class="m" style="font-size:10px">100</text>
+<text x="255" y="299" text-anchor="middle" class="m" style="font-size:10px">150</text>
+<text x="301" y="299" text-anchor="middle" class="m" style="font-size:10px">300</text>
+<text x="347" y="299" text-anchor="middle" class="m" style="font-size:10px">1000</text>
+<text x="393" y="299" text-anchor="middle" class="m" style="font-size:10px">2000</text>
+<text x="439" y="299" text-anchor="middle" class="m" style="font-size:10px">5000</text>
+<text x="255" y="316" text-anchor="middle" class="m">Flipped labels</text></g>
+<g transform="translate(974 366)">
+<text x="255" y="13" text-anchor="middle" class="t">Seed 4</text>
+<text x="42" y="43" text-anchor="end" class="m">÷1</text>
+<rect x="49" y="21" width="44" height="36" rx="2" fill="rgb(14,62,127)"/>
+<text x="71" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="71" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.3</text>
+<rect x="95" y="21" width="44" height="36" rx="2" fill="rgb(14,62,127)"/>
+<text x="117" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="117" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 85.0</text>
+<rect x="141" y="21" width="44" height="36" rx="2" fill="rgb(14,62,128)"/>
+<text x="163" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="163" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 84.3</text>
+<rect x="187" y="21" width="44" height="36" rx="2" fill="rgb(15,65,133)"/>
+<text x="209" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="209" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.8</text>
+<rect x="233" y="21" width="44" height="36" rx="2" fill="rgb(14,62,128)"/>
+<text x="255" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">99</text>
+<text x="255" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.1</text>
+<rect x="279" y="21" width="44" height="36" rx="2" fill="rgb(14,61,127)"/>
+<text x="301" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="301" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.8</text>
+<rect x="325" y="21" width="44" height="36" rx="2" fill="rgb(18,73,148)"/>
+<text x="347" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">92</text>
+<text x="347" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.5</text>
+<rect x="371" y="21" width="44" height="36" rx="2" fill="rgb(17,71,143)"/>
+<text x="393" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">94</text>
+<text x="393" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.6</text>
+<rect x="417" y="21" width="44" height="36" rx="2" fill="rgb(14,61,126)"/>
+<text x="439" y="38" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">100</text>
+<text x="439" y="50" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.3</text>
+<text x="42" y="81" text-anchor="end" class="m">÷1.25</text>
+<rect x="49" y="59" width="44" height="36" rx="2" fill="rgb(29,100,189)"/>
+<text x="71" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">75</text>
+<text x="71" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.5</text>
+<rect x="95" y="59" width="44" height="36" rx="2" fill="rgb(30,102,192)"/>
+<text x="117" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">73</text>
+<text x="117" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="141" y="59" width="44" height="36" rx="2" fill="rgb(20,79,157)"/>
+<text x="163" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">89</text>
+<text x="163" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.8</text>
+<rect x="187" y="59" width="44" height="36" rx="2" fill="rgb(28,98,186)"/>
+<text x="209" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">76</text>
+<text x="209" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.2</text>
+<rect x="233" y="59" width="44" height="36" rx="2" fill="rgb(23,86,170)"/>
+<text x="255" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">84</text>
+<text x="255" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.8</text>
+<rect x="279" y="59" width="44" height="36" rx="2" fill="rgb(30,102,192)"/>
+<text x="301" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">73</text>
+<text x="301" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 80.6</text>
+<rect x="325" y="59" width="44" height="36" rx="2" fill="rgb(19,74,149)"/>
+<text x="347" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">92</text>
+<text x="347" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<rect x="371" y="59" width="44" height="36" rx="2" fill="rgb(17,69,140)"/>
+<text x="393" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">95</text>
+<text x="393" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 80.9</text>
+<rect x="417" y="59" width="44" height="36" rx="2" fill="rgb(23,87,172)"/>
+<text x="439" y="76" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">83</text>
+<text x="439" y="88" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 80.5</text>
+<text x="42" y="119" text-anchor="end" class="m">÷1.5</text>
+<rect x="49" y="97" width="44" height="36" rx="2" fill="rgb(23,86,171)"/>
+<text x="71" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">84</text>
+<text x="71" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.9</text>
+<rect x="95" y="97" width="44" height="36" rx="2" fill="rgb(36,113,207)"/>
+<text x="117" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">66</text>
+<text x="117" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.1</text>
+<rect x="141" y="97" width="44" height="36" rx="2" fill="rgb(18,73,147)"/>
+<text x="163" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">92</text>
+<text x="163" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.2</text>
+<rect x="187" y="97" width="44" height="36" rx="2" fill="rgb(35,112,205)"/>
+<text x="209" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">66</text>
+<text x="209" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.5</text>
+<rect x="233" y="97" width="44" height="36" rx="2" fill="rgb(27,95,183)"/>
+<text x="255" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">78</text>
+<text x="255" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.0</text>
+<rect x="279" y="97" width="44" height="36" rx="2" fill="rgb(21,82,164)"/>
+<text x="301" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">86</text>
+<text x="301" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.2</text>
+<rect x="325" y="97" width="44" height="36" rx="2" fill="rgb(34,109,201)"/>
+<text x="347" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">69</text>
+<text x="347" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.9</text>
+<rect x="371" y="97" width="44" height="36" rx="2" fill="rgb(16,68,139)"/>
+<text x="393" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">95</text>
+<text x="393" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 79.9</text>
+<rect x="417" y="97" width="44" height="36" rx="2" fill="rgb(17,71,143)"/>
+<text x="439" y="114" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">94</text>
+<text x="439" y="126" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.0</text>
+<text x="42" y="157" text-anchor="end" class="m">÷2</text>
+<rect x="49" y="135" width="44" height="36" rx="2" fill="rgb(34,109,202)"/>
+<text x="71" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">68</text>
+<text x="71" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.7</text>
+<rect x="95" y="135" width="44" height="36" rx="2" fill="rgb(31,103,194)"/>
+<text x="117" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">72</text>
+<text x="117" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.2</text>
+<rect x="141" y="135" width="44" height="36" rx="2" fill="rgb(29,99,188)"/>
+<text x="163" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">75</text>
+<text x="163" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 84.3</text>
+<rect x="187" y="135" width="44" height="36" rx="2" fill="rgb(18,72,146)"/>
+<text x="209" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">93</text>
+<text x="209" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.7</text>
+<rect x="233" y="135" width="44" height="36" rx="2" fill="rgb(15,65,133)"/>
+<text x="255" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">97</text>
+<text x="255" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.3</text>
+<rect x="279" y="135" width="44" height="36" rx="2" fill="rgb(18,73,147)"/>
+<text x="301" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">92</text>
+<text x="301" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.2</text>
+<rect x="325" y="135" width="44" height="36" rx="2" fill="rgb(20,77,155)"/>
+<text x="347" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">90</text>
+<text x="347" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 80.8</text>
+<rect x="371" y="135" width="44" height="36" rx="2" fill="rgb(17,70,142)"/>
+<text x="393" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">94</text>
+<text x="393" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 83.2</text>
+<rect x="417" y="135" width="44" height="36" rx="2" fill="rgb(15,64,132)"/>
+<text x="439" y="152" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">98</text>
+<text x="439" y="164" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.5</text>
+<text x="42" y="195" text-anchor="end" class="m">÷3</text>
+<rect x="49" y="173" width="44" height="36" rx="2" fill="rgb(109,173,241)"/>
+<text x="71" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">32</text>
+<text x="71" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.0</text>
+<rect x="95" y="173" width="44" height="36" rx="2" fill="rgb(90,162,240)"/>
+<text x="117" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">38</text>
+<text x="117" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.6</text>
+<rect x="141" y="173" width="44" height="36" rx="2" fill="rgb(100,167,241)"/>
+<text x="163" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">35</text>
+<text x="163" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.3</text>
+<rect x="187" y="173" width="44" height="36" rx="2" fill="rgb(126,182,243)"/>
+<text x="209" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">27</text>
+<text x="209" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.5</text>
+<rect x="233" y="173" width="44" height="36" rx="2" fill="rgb(120,179,243)"/>
+<text x="255" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">29</text>
+<text x="255" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.1</text>
+<rect x="279" y="173" width="44" height="36" rx="2" fill="rgb(46,132,228)"/>
+<text x="301" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">55</text>
+<text x="301" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 82.4</text>
+<rect x="325" y="173" width="44" height="36" rx="2" fill="rgb(127,183,243)"/>
+<text x="347" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">26</text>
+<text x="347" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.0</text>
+<rect x="371" y="173" width="44" height="36" rx="2" fill="rgb(45,129,225)"/>
+<text x="393" y="190" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:13.5px">56</text>
+<text x="393" y="202" text-anchor="middle" style="fill:#ffffff;font-size:8px">CTA 81.4</text>
+<rect x="417" y="173" width="44" height="36" rx="2" fill="rgb(88,161,240)"/>
+<text x="439" y="190" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">39</text>
+<text x="439" y="202" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.1</text>
+<text x="42" y="233" text-anchor="end" class="m">÷4</text>
+<rect x="49" y="211" width="44" height="36" rx="2" fill="rgb(144,193,245)"/>
+<text x="71" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">21</text>
+<text x="71" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.7</text>
+<rect x="95" y="211" width="44" height="36" rx="2" fill="rgb(186,216,251)"/>
+<text x="117" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">6</text>
+<text x="117" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.4</text>
+<rect x="141" y="211" width="44" height="36" rx="2" fill="rgb(171,208,249)"/>
+<text x="163" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">12</text>
+<text x="163" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.4</text>
+<rect x="187" y="211" width="44" height="36" rx="2" fill="rgb(153,198,246)"/>
+<text x="209" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">18</text>
+<text x="209" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.0</text>
+<rect x="233" y="211" width="44" height="36" rx="2" fill="rgb(137,189,245)"/>
+<text x="255" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">23</text>
+<text x="255" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.4</text>
+<rect x="279" y="211" width="44" height="36" rx="2" fill="rgb(139,190,245)"/>
+<text x="301" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">22</text>
+<text x="301" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.2</text>
+<rect x="325" y="211" width="44" height="36" rx="2" fill="rgb(165,204,248)"/>
+<text x="347" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">14</text>
+<text x="347" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.8</text>
+<rect x="371" y="211" width="44" height="36" rx="2" fill="rgb(139,190,245)"/>
+<text x="393" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">23</text>
+<text x="393" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.1</text>
+<rect x="417" y="211" width="44" height="36" rx="2" fill="rgb(145,193,246)"/>
+<text x="439" y="228" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">21</text>
+<text x="439" y="240" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.1</text>
+<text x="42" y="271" text-anchor="end" class="m">÷6</text>
+<rect x="49" y="249" width="44" height="36" rx="2" fill="rgb(186,217,251)"/>
+<text x="71" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">6</text>
+<text x="71" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.2</text>
+<rect x="95" y="249" width="44" height="36" rx="2" fill="rgb(196,222,252)"/>
+<text x="117" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">3</text>
+<text x="117" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.8</text>
+<rect x="141" y="249" width="44" height="36" rx="2" fill="rgb(196,223,252)"/>
+<text x="163" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">3</text>
+<text x="163" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 83.8</text>
+<rect x="187" y="249" width="44" height="36" rx="2" fill="rgb(71,151,238)"/>
+<text x="209" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">44</text>
+<text x="209" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.0</text>
+<rect x="233" y="249" width="44" height="36" rx="2" fill="rgb(189,218,251)"/>
+<text x="255" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">5</text>
+<text x="255" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 85.8</text>
+<rect x="279" y="249" width="44" height="36" rx="2" fill="rgb(179,213,250)"/>
+<text x="301" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">9</text>
+<text x="301" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.4</text>
+<rect x="325" y="249" width="44" height="36" rx="2" fill="rgb(186,216,251)"/>
+<text x="347" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">6</text>
+<text x="347" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 81.0</text>
+<rect x="371" y="249" width="44" height="36" rx="2" fill="rgb(186,217,251)"/>
+<text x="393" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">6</text>
+<text x="393" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.1</text>
+<rect x="417" y="249" width="44" height="36" rx="2" fill="rgb(190,219,251)"/>
+<text x="439" y="266" text-anchor="middle" style="fill:#0f1a2b;font-weight:700;font-size:13.5px">5</text>
+<text x="439" y="278" text-anchor="middle" style="fill:#0f1a2b;font-size:8px">CTA 82.9</text>
+<text x="71" y="299" text-anchor="middle" class="m" style="font-size:10px">0</text>
+<text x="117" y="299" text-anchor="middle" class="m" style="font-size:10px">10</text>
+<text x="163" y="299" text-anchor="middle" class="m" style="font-size:10px">50</text>
+<text x="209" y="299" text-anchor="middle" class="m" style="font-size:10px">100</text>
+<text x="255" y="299" text-anchor="middle" class="m" style="font-size:10px">150</text>
+<text x="301" y="299" text-anchor="middle" class="m" style="font-size:10px">300</text>
+<text x="347" y="299" text-anchor="middle" class="m" style="font-size:10px">1000</text>
+<text x="393" y="299" text-anchor="middle" class="m" style="font-size:10px">2000</text>
+<text x="439" y="299" text-anchor="middle" class="m" style="font-size:10px">5000</text>
+<text x="255" y="316" text-anchor="middle" class="m">Flipped labels</text></g>
+<g transform="translate(12 710)"><text x="0" y="10" class="m">Rows: trigger budget divisor (÷1 = reference trigger, higher = more discreet). Mean panel: ± standard deviation of the ASR over the seeds.</text></g>
+</svg>

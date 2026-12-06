@@ -1,0 +1,77 @@
+[generate_labels_trigger_joint]
+input_pths = "./out/checkpoints/r20_1xs_hybrid_brk_f2_r1_r20_svhn_newexp2/seed0/{}/model_{}_{}.pth"
+opt_pths = "./out/checkpoints/r20_1xs_hybrid_brk_f2_r1_r20_svhn_newexp2/seed0/{}/model_{}_{}_opt.pth"
+output_dir = "/shared/data1/Projects/DLWP/j1067582/martin/JOLT/experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_brk_f2_r1_r20_svhn_newexp2/r20/svhn/1vs0/mean/seed0/gen_labels_trigger_joint/labels/"
+output_dir_trigger = "/shared/data1/Projects/DLWP/j1067582/martin/JOLT/experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_brk_f2_r1_r20_svhn_newexp2/r20/svhn/1vs0/mean/seed0/gen_labels_trigger_joint/trigger"
+expert_model = "r20"
+dataset = "svhn"
+source_label = 9
+target_label = 4
+
+epsilon = 0.03135
+lr_delta = 0.01
+lambda_bd = 1.0
+lambda_delta = 1.0
+lambda_joint = 1.0
+lambda_lpips = 3.0
+lambda_gradmatch = 1.0
+gradmatch_eps = 1e-08
+gradmatch_metric = "relerr"
+detach_param_dist = false
+
+train_pct = 1.0
+num_honests = 0
+num_poisoned = 1
+agg_method = "mean"
+attack = "backdoor"
+gamma_stealth = 1.0
+checkpoint_sampling = "uniform"
+alpha_ckpt = 0.01
+
+init = "stripe"
+
+trigger_type = "hybrid"
+warp_k = 16
+warp_s = 1.0
+lr_warp = 0.1
+photo_local_grid = 8
+photo_local_contrast = 0.05
+photo_local_brightness = 0.015
+color_mix = 0.0125
+kernel_budget = 0.075
+affine_budget = 0.01
+chroma_budget = 0.25
+chroma_grid = 8
+tone_budget = 0.02
+tone_knots = 16
+vignette_budget = 0.04
+lr_ext = 0.01
+photo_contrast = 0.05
+photo_brightness = 0.015
+lr_photo = 0.01
+
+trigger_constraint = "penalty"
+align_kappa = 0.3
+lambda_align = 0.0
+lambda_mag = 0.3
+delta_min_frac = 0.0
+
+expert_retrain_interval = 1
+expert_retrain_epochs = 20
+expert_retrain_checkpoint_iters = 50
+expert_retrain_optim_kwargs = {lr = 0.1, momentum = 0.9, nesterov = true, weight_decay = 0.0002}
+expert_retrain_scheduler_kwargs = {milestones = [7, 15], gamma = 0.1}
+seed = 949338248
+
+n_checkpoints_per_step = 5
+resume_state_path = "/shared/data1/Projects/DLWP/j1067582/martin/JOLT/experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_brk_f2_r1_r20_svhn_newexp2/r20/svhn/1vs0/mean/seed0/gen_labels_trigger_joint/resume/state.pt"
+
+[generate_labels_trigger_joint.expert_config]
+experts = 1
+min = 0
+max = 20
+trajectories = [50, 100, 150, 200]
+
+[generate_labels_trigger_joint.attack_config]
+iterations = 25
+one_hot_temp = 5
