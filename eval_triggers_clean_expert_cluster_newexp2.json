@@ -1,0 +1,27 @@
+{
+ "controls": {
+  "cta_clean_expert": 86.42999999999999,
+  "no_trigger_pred_target": 0.1,
+  "no_trigger_ce_target": 0.07431265068054199,
+  "n_source_images": 1000
+ },
+ "cells": [
+  {
+   "cell": "reference",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "error": "trigger missing"
+  },
+  {
+   "cell": "lam0p1_cap5_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p1_cap5_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 90.7,
+   "ce_target": 0.0020111655592918395
+  },
+  {
+   "cell": "lam0p1_cap5_lpips0p1_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p1_cap5_lpips0p1_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 5.6000000000000005,
+   "ce_target": 0.016843695640563965
+  }
+ ]
+}

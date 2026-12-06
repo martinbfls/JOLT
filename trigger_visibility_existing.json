@@ -1,0 +1,80 @@
+[
+ {
+  "cell": "hybrid_e4tone_src9_tgt8",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_e4tone_src9_tgt8/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 16.9703734375,
+  "ssim": 0.5998662963867187,
+  "lpips": 0.13416229629516602,
+  "color_shift_rgb": [
+   -0.0412,
+   -0.03364,
+   0.09043
+  ]
+ },
+ {
+  "cell": "hybrid_e4tone_src8_tgt4",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_e4tone_src8_tgt4/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 16.89804228515625,
+  "ssim": 0.5987714202880859,
+  "lpips": 0.16112340774536132,
+  "color_shift_rgb": [
+   -0.05838,
+   0.04779,
+   -0.07914
+  ]
+ },
+ {
+  "cell": "hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0_notone_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0_notone_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 16.772189453125,
+  "ssim": 0.6412614044189453,
+  "lpips": 0.18483584594726563,
+  "color_shift_rgb": [
+   -0.08682,
+   0.08144,
+   -0.08529
+  ]
+ },
+ {
+  "cell": "hybrid_e4tone_disc2_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_e4tone_disc2_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 20.14896220703125,
+  "ssim": 0.7845082275390625,
+  "lpips": 0.09197553482055663,
+  "color_shift_rgb": [
+   -0.04801,
+   0.03902,
+   -0.05995
+  ]
+ },
+ {
+  "cell": "hybrid_e4tone_disc4_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_e4tone_disc4_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 24.57716650390625,
+  "ssim": 0.9138282653808594,
+  "lpips": 0.043971002006530764,
+  "color_shift_rgb": [
+   0.0288,
+   -0.03308,
+   0.03333
+  ]
+ },
+ {
+  "cell": "hybrid_e4tone_penfull1_newexp2",
+  "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_e4tone_penfull1_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+  "n_images": 10000,
+  "psnr": 16.051442041015626,
+  "ssim": 0.5319453186035156,
+  "lpips": 0.207499422454834,
+  "color_shift_rgb": [
+   0.03815,
+   -0.0883,
+   0.10487
+  ]
+ }
+]

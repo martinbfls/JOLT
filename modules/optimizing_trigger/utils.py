@@ -1,3 +1,4 @@
+import math
 import torch
 import numpy as np
 import scipy.sparse as sp
@@ -239,11 +240,13 @@ def raw_to_preprocess(x_raw: torch.Tensor, dataset_flag: str, model_flag: str = 
 
 def raw_to_trigger_preprocess(x_raw: torch.Tensor, delta: torch.Tensor,
                                dataset_flag: str, model_flag: str = None,
-                               control_grid: torch.Tensor = None, s: float = 1.0):
+                               control_grid: torch.Tensor = None, s: float = 1.0,
+                               photo: torch.Tensor = None, ext: dict = None):
     """Preprocessed triggered images. `delta` (additive perturbation) and `control_grid` (warp
     displacement field) are composed by apply_warp/apply_trigger_raw; either may be None, both
-    together give the hybrid trigger."""
-    x_trig = apply_trigger_raw(x_raw, delta, control_grid, s)
+    together give the hybrid trigger. `photo` is the optional photometric half (see
+    apply_photometric)."""
+    x_trig = apply_trigger_raw(x_raw, delta, control_grid, s, photo, ext)
     return raw_to_preprocess(x_trig, dataset_flag, model_flag)
 
 
@@ -251,6 +254,8 @@ def apply_warp(x_raw: torch.Tensor, control_grid: torch.Tensor, s: float):
     """Image-agnostic warp of x_raw ((C, H, W) or (B, C, H, W), in [0, 1]). The (1, 2, k, k) control grid is a
     displacement field in PIXELS (dx, dy), clamped to [-s, s] here (single source of truth for the budget),
     bicubically upsampled to (H, W), converted to normalized coordinates and added to the identity sampling grid."""
+    if s <= 0:  # zero budget: the clamped field is 0, i.e. the identity warp -- skip the resampling
+        return x_raw
     squeeze = x_raw.dim() == 3
     if squeeze:
         x_raw = x_raw.unsqueeze(0)
@@ -267,23 +272,198 @@ def apply_warp(x_raw: torch.Tensor, control_grid: torch.Tensor, s: float):
     return warped.squeeze(0) if squeeze else warped
 
 
+def apply_photometric(x_raw: torch.Tensor, photo: torch.Tensor):
+    """Per-channel contrast/brightness of x_raw ((C, H, W) or (B, C, H, W), in [0, 1]). `photo` is a
+    (2, C) tensor: row 0 the contrast deviation (gain = 1 + photo[0]), row 1 the brightness shift,
+    applied as gain * (x - 0.5) + 0.5 + shift. The result is NOT clamped (apply_trigger_raw does it
+    once at the end); photo = 0 is the identity."""
+    shape = (-1, 1, 1) if x_raw.dim() == 3 else (1, -1, 1, 1)
+    gain = (1.0 + photo[0]).view(shape).to(x_raw.dtype)
+    shift = photo[1].view(shape).to(x_raw.dtype)
+    return gain * (x_raw - 0.5) + 0.5 + shift
+
+
+def apply_kernel(x_raw: torch.Tensor, kernel: torch.Tensor):
+    """Per-channel 3x3 convolution of x_raw ((C, H, W) or (B, C, H, W)), reflect-padded so the size is
+    kept. `kernel` is a (C, 3, 3) DEVIATION from the identity kernel (centre 1, rest 0): kernel = 0
+    is the identity, positive off-centre entries blur, negative ones sharpen. The deviation is made
+    zero-sum (its per-channel mean is removed) so the kernel always sums to 1: it reshapes the local
+    contrast/sharpness but never the mean brightness, which the photometric stages already control."""
+    squeeze = x_raw.dim() == 3
+    if squeeze:
+        x_raw = x_raw.unsqueeze(0)
+    C = x_raw.shape[1]
+    ident = torch.zeros(3, 3, device=kernel.device, dtype=kernel.dtype)
+    ident[1, 1] = 1.0
+    kernel = kernel - kernel.mean(dim=(-2, -1), keepdim=True)
+    w = (ident + kernel).to(x_raw.dtype).unsqueeze(1)  # (C, 1, 3, 3), depthwise
+    out = F.conv2d(F.pad(x_raw, (1, 1, 1, 1), mode="reflect"), w, groups=C)
+    return out.squeeze(0) if squeeze else out
+
+
+def apply_color_mix(x_raw: torch.Tensor, mix: torch.Tensor):
+    """Mixes the colour channels of x_raw ((C, H, W) or (B, C, H, W)) at every pixel: out_i =
+    sum_j (I + mix)_ij x_j. `mix` is a (C, C) DEVIATION from the identity (0 = identity); it changes
+    hue and saturation on top of the per-channel gains of apply_photometric."""
+    M = (torch.eye(mix.shape[0], device=mix.device, dtype=mix.dtype) + mix).to(x_raw.dtype)
+    if x_raw.dim() == 3:
+        return torch.einsum("ij,jhw->ihw", M, x_raw)
+    return torch.einsum("ij,bjhw->bihw", M, x_raw)
+
+
+def apply_photo_local(x_raw: torch.Tensor, photo_local: torch.Tensor):
+    """Spatially varying contrast/brightness: `photo_local` is a (2, C, g, g) grid (row 0 the contrast
+    deviation, row 1 the brightness shift, per channel), bilinearly upsampled to the image size and
+    applied as (1 + a(x, y)) * (x - 0.5) + 0.5 + b(x, y). A constant grid is apply_photometric."""
+    H, W = x_raw.shape[-2:]
+    up = F.interpolate(photo_local, size=(H, W), mode="bilinear", align_corners=True).to(x_raw.dtype)  # (2, C, H, W)
+    gain, shift = 1.0 + up[0], up[1]
+    return gain * (x_raw - 0.5) + 0.5 + shift
+
+
+def apply_tone(x_raw: torch.Tensor, tone: torch.Tensor):
+    """Per-channel tone curve: out = x + f_c(x), f_c the piecewise-linear interpolation of the (C, K)
+    DEVIATIONS `tone` at K evenly spaced knots of [0, 1] (tone = 0 is the identity). It reshapes the
+    intensity response (shadows vs highlights), which a global gain/shift cannot."""
+    C, K = tone.shape
+    ch = (1, C, 1, 1) if x_raw.dim() == 4 else (C, 1, 1)
+    pos = x_raw.clamp(0, 1) * (K - 1)
+    dev = torch.zeros_like(x_raw)
+    for k in range(K):  # hat basis: weight 1 at knot k, 0 at the neighbouring knots
+        dev = dev + tone[:, k].view(ch).to(x_raw.dtype) * torch.relu(1.0 - (pos - k).abs())
+    return x_raw + dev
+
+
+def apply_affine(x_raw: torch.Tensor, aff: torch.Tensor):
+    """Global affine transform of x_raw in normalized coordinates ([-1, 1]): `aff` is a (6,) DEVIATION
+    (a, b, tx, c, d, ty) from the identity, theta = [[1 + a, b, tx], [c, 1 + d, ty]] (0 = identity):
+    small rotation / scale / shear / translation, bilinearly resampled with border padding. One unit of
+    any entry moves the image border by 1 half-size (16 px on CIFAR)."""
+    squeeze = x_raw.dim() == 3
+    if squeeze:
+        x_raw = x_raw.unsqueeze(0)
+    B = x_raw.shape[0]
+    a, b, tx, c, d, ty = aff.unbind()
+    theta = torch.stack([torch.stack([1 + a, b, tx]), torch.stack([c, 1 + d, ty])]).to(x_raw.dtype)
+    grid = F.affine_grid(theta.unsqueeze(0).expand(B, -1, -1), tuple(x_raw.shape), align_corners=True)
+    out = F.grid_sample(x_raw, grid, mode="bilinear", align_corners=True, padding_mode="border")
+    return out.squeeze(0) if squeeze else out
+
+
+def apply_chroma(x_raw: torch.Tensor, chroma: torch.Tensor):
+    """Chromatic aberration: a (C, 2, k, k) per-channel displacement field in PIXELS (same convention as
+    apply_warp's control grid, bicubically upsampled), each channel resampled with its own field, so the
+    colour channels shift relative to one another. 0 = identity. The budget is enforced by the caller."""
+    squeeze = x_raw.dim() == 3
+    if squeeze:
+        x_raw = x_raw.unsqueeze(0)
+    out = torch.cat([apply_warp(x_raw[:, c:c + 1], chroma[c].unsqueeze(0), 1e9) for c in range(x_raw.shape[1])], dim=1)
+    return out.squeeze(0) if squeeze else out
+
+
+def apply_vignette(x_raw: torch.Tensor, vig: torch.Tensor):
+    """Smooth illumination gain: out = x * (1 + c0*gx + c1*gy + c2*r^2 + c3*r^4) with (gx, gy) in [-1, 1]
+    the horizontal/vertical position and r^2 = (gx^2 + gy^2) / 2 in [0, 1]; `vig` is (C, 4), 0 = identity.
+    The linear terms are a directional light, the radial ones a vignette."""
+    H, W = x_raw.shape[-2:]
+    gy = torch.linspace(-1, 1, H, device=x_raw.device, dtype=x_raw.dtype).view(H, 1).expand(H, W)
+    gx = torch.linspace(-1, 1, W, device=x_raw.device, dtype=x_raw.dtype).view(1, W).expand(H, W)
+    r2 = (gx ** 2 + gy ** 2) / 2
+    basis = torch.stack([gx, gy, r2, r2 ** 2])  # (4, H, W)
+    gain = 1.0 + torch.einsum("cj,jhw->chw", vig.to(x_raw.dtype), basis)
+    return x_raw * gain
+
+
+def dct_matrix(n: int, device=None, dtype=torch.float32):
+    """Orthonormal DCT-II matrix D (n, n): coefficients of a signal v are D @ v, and v = D.T @ coefficients."""
+    k = torch.arange(n, device=device, dtype=torch.float64).view(n, 1)
+    i = torch.arange(n, device=device, dtype=torch.float64).view(1, n)
+    d = torch.cos(math.pi * (2 * i + 1) * k / (2 * n)) * math.sqrt(2.0 / n)
+    d[0] /= math.sqrt(2.0)
+    return d.to(dtype)
+
+
+def freq_band_mask(h: int, w: int, lo: int, hi: int, device=None):
+    """(h, w) {0, 1} mask of the 2D DCT coefficients (u, v) with lo <= u + v <= hi. lo >= 1 always excludes the
+    zero frequency (0, 0), i.e. a global colour shift."""
+    u = torch.arange(h, device=device).view(h, 1)
+    v = torch.arange(w, device=device).view(1, w)
+    s = u + v
+    return ((s >= max(lo, 1)) & (s <= hi)).float()
+
+
+# RGB change produced by a change (dCb, dCr) of the chrominance at constant luma (BT.601 full range, JPEG's
+# YCbCr): dR = 1.402 dCr, dG = -0.344136 dCb - 0.714136 dCr, dB = 1.772 dCb. Rows R, G, B; columns Cb, Cr.
+_CHROMA_TO_RGB = ((0.0, 1.402), (-0.344136, -0.714136), (1.772, 0.0))
+
+
+def apply_freq(x_raw: torch.Tensor, freq: torch.Tensor):
+    """Frequency-domain chrominance perturbation (FTrojan/FIBA-style "invisible" trigger). `freq` is a (2, H, W)
+    tensor of orthonormal 2D DCT coefficients of the change of the Cb and Cr channels (YCbCr, BT.601 full range);
+    0 = identity. The inverse DCT gives (dCb, dCr) per pixel, added at constant luma Y -- which, the conversion
+    being linear, is exactly RGB -> YCbCr, + (0, dCb, dCr), -> RGB. The band (which coefficients may be non-zero,
+    never the zero frequency) and the per-coefficient budget are enforced by the caller (the optimizer's
+    projection); orthonormal units: with n coefficients all at +-b, the RMS chroma change is b * sqrt(n / (H W))."""
+    if x_raw.shape[-3] != 3:
+        raise ValueError(f"apply_freq needs RGB images (3 channels), got {x_raw.shape[-3]}")
+    H, W = x_raw.shape[-2:]
+    if tuple(freq.shape[-2:]) != (H, W):
+        raise ValueError(f"freq coefficients are {tuple(freq.shape[-2:])}, images {(H, W)}")
+    dh = dct_matrix(H, device=freq.device, dtype=freq.dtype)
+    dw = dh if W == H else dct_matrix(W, device=freq.device, dtype=freq.dtype)
+    chroma = dh.t() @ freq @ dw  # (2, H, W): dCb, dCr in [0, 1] units
+    m = torch.tensor(_CHROMA_TO_RGB, device=freq.device, dtype=freq.dtype)  # (3, 2)
+    d_rgb = torch.einsum("cj,jhw->chw", m, chroma).to(x_raw.dtype)
+    return x_raw + (d_rgb if x_raw.dim() == 3 else d_rgb.unsqueeze(0))
+
+
 def apply_trigger_raw(x_raw: torch.Tensor, delta: torch.Tensor = None,
-                      control_grid: torch.Tensor = None, s: float = 1.0):
+                      control_grid: torch.Tensor = None, s: float = 1.0,
+                      photo: torch.Tensor = None, ext: dict = None):
     """The composed trigger in RAW [0, 1] space -- single source of truth for the composition
     order, shared by the optimizer (generate_labels_trigger_joint), the LPIPS penalty and the
     deploy-time poisoners (modules/base_utils/datasets.py):
 
-        clamp(apply_warp(x_raw, control_grid, s) + delta, 0, 1)
+        clamp(apply_photometric(apply_warp(x_raw, control_grid, s), photo) + delta, 0, 1)
 
-    Either component may be None: `control_grid=None` gives the pure additive trigger
+    `ext` (optional, hybrid only) holds the extra expressive transformations, each a deviation from the
+    identity: {"kernel": (C, 3, 3), "color_mix": (C, C), "photo_local": (2, C, g, g), "affine": (6,),
+    "chroma": (C, 2, k, k), "tone": (C, K), "vignette": (C, 4), "freq": (2, H, W)}. They slot in as
+    warp -> affine -> chroma -> kernel -> color_mix -> tone -> photo -> photo_local -> vignette -> freq
+    -> + delta; a missing key skips that stage. `s` <= 0 makes the warp the identity (skipped).
+
+    `photo` (optional, trigger_type='hybrid' only) is the per-channel contrast/brightness half. None
+    skips it; all-zeros neutralizes it (identity up to ~3e-8 float rounding), reproducing the warp +
+    additive trigger. Either component may be None: `control_grid=None` gives the pure additive trigger
     (trigger_type='additive'), `delta=None` the pure warp ('warp', apply_warp alone -- it needs
     no clamp, grid_sample interpolating an in-range image stays in range), both the hybrid one
     ('hybrid'). The warp comes FIRST so the additive pattern lands unaltered on top of the warped
     image: ||.||_inf of the additive component in the final image is then exactly ||delta||_inf,
     and each component zeroed out reduces the hybrid trigger exactly to the other one."""
+    ext = ext or {}
     x_trig = x_raw if control_grid is None else apply_warp(x_raw, control_grid, s)
+    if "affine" in ext:
+        x_trig = apply_affine(x_trig, ext["affine"])
+    if "chroma" in ext:
+        x_trig = apply_chroma(x_trig, ext["chroma"])
+    if "kernel" in ext:
+        x_trig = apply_kernel(x_trig, ext["kernel"])
+    if "color_mix" in ext:
+        x_trig = apply_color_mix(x_trig, ext["color_mix"])
+    if "tone" in ext:
+        x_trig = apply_tone(x_trig, ext["tone"])
+    if photo is not None:
+        x_trig = apply_photometric(x_trig, photo)
+    if "photo_local" in ext:
+        x_trig = apply_photo_local(x_trig, ext["photo_local"])
+    if "vignette" in ext:
+        x_trig = apply_vignette(x_trig, ext["vignette"])
+    if "freq" in ext:
+        x_trig = apply_freq(x_trig, ext["freq"])
     if delta is not None:
-        x_trig = (x_trig + (delta if x_trig.dim() == 3 else delta.unsqueeze(0))).clamp(0, 1)
+        x_trig = x_trig + (delta if x_trig.dim() == 3 else delta.unsqueeze(0))
+    if delta is not None or photo is not None or ext:
+        x_trig = x_trig.clamp(0, 1)
     return x_trig
 
 

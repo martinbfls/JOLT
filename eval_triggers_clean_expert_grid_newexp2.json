@@ -1,0 +1,87 @@
+{
+ "controls": {
+  "cta_clean_expert": 86.42999999999999,
+  "no_trigger_pred_target": 0.1,
+  "no_trigger_ce_target": 0.07431265068054199,
+  "n_source_images": 1000
+ },
+ "cells": [
+  {
+   "cell": "reference",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "error": "trigger missing"
+  },
+  {
+   "cell": "lam0p1_cap5_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p1_cap5_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 90.7,
+   "ce_target": 0.0020111655592918395
+  },
+  {
+   "cell": "lam0p1_cap3_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p1_cap3_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 22.8,
+   "ce_target": 0.015320965528488158
+  },
+  {
+   "cell": "lam0p1_cap7_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p1_cap7_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 56.39999999999999,
+   "ce_target": 0.005274052381515503
+  },
+  {
+   "cell": "lam0p2_cap3_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p2_cap3_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 3.9,
+   "ce_target": 0.012822264432907104
+  },
+  {
+   "cell": "lam0p2_cap5_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p2_cap5_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 0.0,
+   "ce_target": 0.037386801719665526
+  },
+  {
+   "cell": "lam0p2_cap7_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p2_cap7_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 0.1,
+   "ce_target": 0.043563518524169925
+  },
+  {
+   "cell": "lam0p3_cap3_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p3_cap3_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 0.0,
+   "ce_target": 0.03526819229125976
+  },
+  {
+   "cell": "lam0p3_cap5_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p3_cap5_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 5.6000000000000005,
+   "ce_target": 0.014916100025177003
+  },
+  {
+   "cell": "lam0p3_cap7_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p3_cap7_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 0.0,
+   "ce_target": 0.052788128852844236
+  },
+  {
+   "cell": "lam0p5_cap3_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p5_cap3_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 0.0,
+   "ce_target": 0.032010527610778806
+  },
+  {
+   "cell": "lam0p5_cap5_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p5_cap5_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 0.6,
+   "ce_target": 0.03230168342590332
+  },
+  {
+   "cell": "lam0p5_cap7_newexp2",
+   "trigger": "experiments/federated_experiments/threat_model_direct_trigger_joint_hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_clean0p5_cap7_newexp2/r32p/cifar/1vs0/mean/seed0/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_stripe_r32p_cifar_1vs0.pt",
+   "asr_clean_expert": 0.0,
+   "ce_target": 0.04918770217895508
+  }
+ ]
+}

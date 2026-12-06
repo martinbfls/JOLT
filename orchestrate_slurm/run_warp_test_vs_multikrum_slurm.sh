@@ -29,6 +29,11 @@
 #   TRIGGER_TYPE=hybrid EPSILON=0.0314 WARP_S=4.0 BUDGETS=1500 \
 #       SLURM_ACCOUNT=<account> ./orchestrate_slurm/run_warp_test_vs_multikrum_slurm.sh
 #
+# CHECKPOINT_TAG (default: unset): reuse the clean expert already trained under another tag
+# (out/checkpoints/<model>_1xs_<CHECKPOINT_TAG>/seed<SEED>) instead of training one for this cell.
+# The EXPERT job is then skipped and GEN starts right away; the expert does not depend on the
+# trigger, so cells sharing it stay comparable. Unset = one expert per VARIANT_TAG, as before.
+#
 # VARIANT_TAG (default: TRIGGER_TYPE) names this cell's experiments/out/checkpoints subtree AND
 # its Slurm job names -- override it (e.g. per sweep_warp_min_perturbation_slurm.sh cell) to run
 # several WARP_S/EPSILON/LAMBDA_LPIPS combos side by side without colliding on paths or job names.
@@ -65,6 +70,58 @@ EPSILON="${EPSILON:-}"
 # (split_batch_across_workers, see schemas/federated_train_user.toml). Changes every federated number.
 SPLIT_BATCH="${SPLIT_BATCH:-0}"
 LR_DELTA="${LR_DELTA:-}"
+CHECKPOINT_TAG="${CHECKPOINT_TAG:-}"
+# L_clean = -CE(clean_expert(triggered batch), y) in GEN (empty/0 = off): the weight, the healthy expert's
+# final_model.pth (see gen_configs.py --clean-expert-cell), and RNG_SEED to pin the configs' `seed` to the
+# reused expert's own. EXTRA_GEN_DEP: extra scheduler dependency of the GEN job (e.g. the clean expert's
+# barrier, "afterok:<id>"). SKIP_CENTRALIZED=1: no centralized flips/user branch, federated deploy only.
+LAMBDA_CLEAN="${LAMBDA_CLEAN:-}"
+CLEAN_EXPERT_PATH="${CLEAN_EXPERT_PATH:-}"
+CLEAN_LOSS_CAP="${CLEAN_LOSS_CAP:-}"   # per-row ceiling on the clean expert's CE (empty = none)
+RNG_SEED="${RNG_SEED:-}"
+EXTRA_GEN_DEP="${EXTRA_GEN_DEP:-}"
+SKIP_CENTRALIZED="${SKIP_CENTRALIZED:-0}"
+# SKIP_GEN=1: do not submit the EXPERT/GEN jobs, only what follows them (viz, FED_GEN, flips, users): for a cell whose
+# GEN already ran (or is finishing) outside the scheduler's bookkeeping. The trigger .pt must exist before submitting.
+SKIP_GEN="${SKIP_GEN:-0}"
+# GEN_ONLY=1: submit the GEN (and its cheap trigger visualization) only -- no flips/user jobs, so the trigger can be
+# screened (e.g. on the clean expert) before spending 8 user jobs on it. Then DOWNSTREAM_ONLY=1 / SKIP_GEN=1 for the keepers.
+GEN_ONLY="${GEN_ONLY:-0}"
+# Photometric half of the hybrid trigger (per-channel contrast/brightness budgets, see
+# schemas/generate_labels_trigger_joint.toml); empty/0 = off.
+PHOTO_CONTRAST="${PHOTO_CONTRAST:-}"
+PHOTO_BRIGHTNESS="${PHOTO_BRIGHTNESS:-}"
+LR_PHOTO="${LR_PHOTO:-}"
+# Extra expressive transformations of the hybrid trigger (budgets; empty/0 = off): local contrast/brightness
+# grid, channel-mixing matrix, 3x3 kernel (see gen_configs.py --photo-local-* / --color-mix / --kernel-budget).
+PHOTO_LOCAL_CONTRAST="${PHOTO_LOCAL_CONTRAST:-}"
+PHOTO_LOCAL_BRIGHTNESS="${PHOTO_LOCAL_BRIGHTNESS:-}"
+PHOTO_LOCAL_GRID="${PHOTO_LOCAL_GRID:-}"
+# CHROMA_GRID / TONE_KNOTS: resolution of the chromatic-aberration grid and of the tone curve (empty = gen_configs defaults 4 / 8).
+CHROMA_GRID="${CHROMA_GRID:-}"
+TONE_KNOTS="${TONE_KNOTS:-}"
+COLOR_MIX="${COLOR_MIX:-}"
+KERNEL_BUDGET="${KERNEL_BUDGET:-}"
+LR_EXT="${LR_EXT:-}"
+AFFINE_BUDGET="${AFFINE_BUDGET:-}"
+CHROMA_BUDGET="${CHROMA_BUDGET:-}"
+TONE_BUDGET="${TONE_BUDGET:-}"
+# SOURCE_LABEL/TARGET_LABEL: attack pair (empty = gen_configs.py's 9 -> 4). Give each pair its own VARIANT_TAG.
+SOURCE_LABEL="${SOURCE_LABEL:-}"
+# LAMBDA_PENALTY_FULL: weight of the whole-trigger target-mean hinge (empty/0 = off).
+LAMBDA_PENALTY_FULL="${LAMBDA_PENALTY_FULL:-}"
+# LAMBDA_COLOR: weight of the colour-neutrality term (empty/0 = off).
+LAMBDA_COLOR="${LAMBDA_COLOR:-}"
+TARGET_LABEL="${TARGET_LABEL:-}"
+VIGNETTE_BUDGET="${VIGNETTE_BUDGET:-}"
+# FREQ_BUDGET: frequency-domain Cb/Cr DCT trigger, budget per coefficient (empty/0 = off); FREQ_LO/FREQ_HI: its u+v band.
+FREQ_BUDGET="${FREQ_BUDGET:-}"
+FREQ_LO="${FREQ_LO:-}"
+FREQ_HI="${FREQ_HI:-}"
+# Clean expert and retraining rounds: epoch count and LR-drop epochs (space-separated, e.g.
+# EXPERT_MILESTONES="38 56"); empty = gen_configs.py's own (200 epochs, drops at 75/125).
+EXPERT_EPOCHS="${EXPERT_EPOCHS:-}"
+EXPERT_MILESTONES="${EXPERT_MILESTONES:-}"
 
 DEPLOY_NUM_POISONED="${DEPLOY_NUM_POISONED:-3}"
 DEPLOY_NUM_HONESTS="${DEPLOY_NUM_HONESTS:-7}"
@@ -82,12 +139,17 @@ FED_DEPLOY_REL="$CELL_REL/${DEPLOY_AGG_METHOD}_${DEPLOY_NUM_POISONED}vs${DEPLOY_
 
 echo "[PLAN] variant=$VARIANT_TAG trigger_type=$TRIGGER_TYPE warp_s=$WARP_S warp_k=$WARP_K lambda_bd=$LAMBDA_BD lambda_joint=$LAMBDA_JOINT lambda_lpips=$LAMBDA_LPIPS"
 echo "[PLAN] additive half: epsilon=${EPSILON:-<gen_configs default>} lr_delta=${LR_DELTA:-<gen_configs default>}"
+echo "[PLAN] photometric half: contrast=${PHOTO_CONTRAST:-0} brightness=${PHOTO_BRIGHTNESS:-0} lr_photo=${LR_PHOTO:-<default>}"
+echo "[PLAN] extra transformations: photo_local=${PHOTO_LOCAL_CONTRAST:-0}/${PHOTO_LOCAL_BRIGHTNESS:-0} color_mix=${COLOR_MIX:-0} kernel=${KERNEL_BUDGET:-0} affine=${AFFINE_BUDGET:-0} chroma=${CHROMA_BUDGET:-0} tone=${TONE_BUDGET:-0} vignette=${VIGNETTE_BUDGET:-0} freq=${FREQ_BUDGET:-0} (band ${FREQ_LO:-<default>}..${FREQ_HI:-<default>})"
+echo "[PLAN] expert: epochs=${EXPERT_EPOCHS:-<gen_configs default>} lr milestones=${EXPERT_MILESTONES:-<gen_configs default>}"
 echo "[PLAN] split_batch_across_workers=$SPLIT_BATCH (1 = same optimizer-step count as centralized)"
 echo "[PLAN] model=$MODEL_FLAG dataset=$DATASET seed=$SEED budgets=$BUDGETS_SINGLE"
 echo "[PLAN] centralized (1vs0, mean) vs federated ($DEPLOY_AGG_METHOD, ${DEPLOY_NUM_POISONED}vs${DEPLOY_NUM_HONESTS})"
 
 run_gen_configs_on_compute_node() {
-    srun -A "$SLURM_ACCOUNT" -p "$SLURM_PARTITION" \
+    # GEN_CONFIGS_PARTITION/GEN_CONFIGS_ENV: where gen_configs runs (srun from THIS login node), when the jobs
+    # themselves go elsewhere (e.g. maple via maple-1, aarch64 env): default = the jobs' partition and env.
+    srun -A "$SLURM_ACCOUNT" -p "${GEN_CONFIGS_PARTITION:-$SLURM_PARTITION}" \
         --cpus-per-task=2 --mem=4G --time="$GEN_CONFIGS_TIME" \
         bash -c '
             set -euo pipefail
@@ -100,7 +162,7 @@ run_gen_configs_on_compute_node() {
             fi
             shift 1
             python -m modules.generate_labels_trigger_joint.gen_configs "$@"
-        ' "$BASE_DIR" "$CONDA_ENV" "$@"
+        ' "$BASE_DIR" "${GEN_CONFIGS_ENV:-$CONDA_ENV}" "$@"
 }
 
 echo "[GEN] regenerating the whole $VARIANT_TAG cell from scratch (train_expert, gen, centralized flips/user)..."
@@ -111,12 +173,41 @@ GEN_ARGS=(--single-cell --trigger-type "$TRIGGER_TYPE" --exp-base-tag "$VARIANT_
 [ -n "$EPSILON" ] && GEN_ARGS+=(--epsilon "$EPSILON")
 [ "$SPLIT_BATCH" = "1" ] && GEN_ARGS+=(--split-batch-across-workers)
 [ -n "$LR_DELTA" ] && GEN_ARGS+=(--lr-delta "$LR_DELTA")
+[ -n "$CHECKPOINT_TAG" ] && GEN_ARGS+=(--checkpoint-tag "$CHECKPOINT_TAG")
+[ -n "$LAMBDA_CLEAN" ] && GEN_ARGS+=(--lambda-clean "$LAMBDA_CLEAN" --clean-expert-path "$CLEAN_EXPERT_PATH")
+[ -n "$CLEAN_LOSS_CAP" ] && GEN_ARGS+=(--clean-loss-cap "$CLEAN_LOSS_CAP")
+[ -n "$RNG_SEED" ] && GEN_ARGS+=(--rng-seed "$RNG_SEED")
+[ -n "$PHOTO_CONTRAST" ] && GEN_ARGS+=(--photo-contrast "$PHOTO_CONTRAST")
+[ -n "$PHOTO_BRIGHTNESS" ] && GEN_ARGS+=(--photo-brightness "$PHOTO_BRIGHTNESS")
+[ -n "$LR_PHOTO" ] && GEN_ARGS+=(--lr-photo "$LR_PHOTO")
+[ -n "$PHOTO_LOCAL_CONTRAST" ] && GEN_ARGS+=(--photo-local-contrast "$PHOTO_LOCAL_CONTRAST")
+[ -n "$PHOTO_LOCAL_BRIGHTNESS" ] && GEN_ARGS+=(--photo-local-brightness "$PHOTO_LOCAL_BRIGHTNESS")
+[ -n "$PHOTO_LOCAL_GRID" ] && GEN_ARGS+=(--photo-local-grid "$PHOTO_LOCAL_GRID")
+[ -n "$CHROMA_GRID" ] && GEN_ARGS+=(--chroma-grid "$CHROMA_GRID")
+[ -n "$TONE_KNOTS" ] && GEN_ARGS+=(--tone-knots "$TONE_KNOTS")
+[ -n "$COLOR_MIX" ] && GEN_ARGS+=(--color-mix "$COLOR_MIX")
+[ -n "$KERNEL_BUDGET" ] && GEN_ARGS+=(--kernel-budget "$KERNEL_BUDGET")
+[ -n "$LR_EXT" ] && GEN_ARGS+=(--lr-ext "$LR_EXT")
+[ -n "$AFFINE_BUDGET" ] && GEN_ARGS+=(--affine-budget "$AFFINE_BUDGET")
+[ -n "$CHROMA_BUDGET" ] && GEN_ARGS+=(--chroma-budget "$CHROMA_BUDGET")
+[ -n "$TONE_BUDGET" ] && GEN_ARGS+=(--tone-budget "$TONE_BUDGET")
+[ -n "$LAMBDA_PENALTY_FULL" ] && GEN_ARGS+=(--lambda-penalty-full "$LAMBDA_PENALTY_FULL")
+[ -n "$LAMBDA_COLOR" ] && GEN_ARGS+=(--lambda-color "$LAMBDA_COLOR")
+[ -n "$SOURCE_LABEL" ] && GEN_ARGS+=(--source-label "$SOURCE_LABEL")
+[ -n "$TARGET_LABEL" ] && GEN_ARGS+=(--target-label "$TARGET_LABEL")
+[ -n "$VIGNETTE_BUDGET" ] && GEN_ARGS+=(--vignette-budget "$VIGNETTE_BUDGET")
+[ -n "$FREQ_BUDGET" ] && GEN_ARGS+=(--freq-budget "$FREQ_BUDGET")
+[ -n "$FREQ_LO" ] && GEN_ARGS+=(--freq-lo "$FREQ_LO")
+[ -n "$FREQ_HI" ] && GEN_ARGS+=(--freq-hi "$FREQ_HI")
+[ -n "$EXPERT_EPOCHS" ] && GEN_ARGS+=(--expert-epochs "$EXPERT_EPOCHS")
+# shellcheck disable=SC2206
+[ -n "$EXPERT_MILESTONES" ] && GEN_ARGS+=(--expert-milestones $EXPERT_MILESTONES)
 [ "$DRY_RUN" = "1" ] && GEN_ARGS+=(--dry-run)
 run_gen_configs_on_compute_node "${GEN_ARGS[@]}"
 
 MISSING=0
 for p in \
-    "$EXP_BASE_REL/train_expert/${MODEL_FLAG}_1xs_${VARIANT_TAG}/seed${SEED}" \
+    "$EXP_BASE_REL/train_expert/${MODEL_FLAG}_1xs_${CHECKPOINT_TAG:-$VARIANT_TAG}/seed${SEED}" \
     "$CELL_REL/gen_labels_trigger_joint" \
     "$CELL_REL/select_flips"; do
     [ -f "experiments/$p/config.toml" ] || { echo "[CONFIG] missing: experiments/$p/config.toml" >&2; MISSING=$((MISSING + 1)); }
@@ -140,17 +231,32 @@ preflight_slurm || exit 1
 # ---------------------------------------------------------------------------
 # Shared trunk: EXPERT -> GEN
 # ---------------------------------------------------------------------------
-EXPERT_JOBS=("python run_experiment.py $EXP_BASE_REL/train_expert/${MODEL_FLAG}_1xs_${VARIANT_TAG}/seed${SEED}|${VARIANT_TAG}_expert_${MODEL_FLAG}_seed${SEED}")
-TIME_PER_TASK="$EXPERT_TIME"
-submit_job_pool_slurm EXPERT_JOBS "${VARIANT_TAG}_expert" "" || exit 1
-expert_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_expert" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
-echo "[PHASE] EXPERT submitted -> barrier $expert_barrier"
+if [ "$SKIP_GEN" = "1" ]; then
+    GEN_BARRIER_DEP=""
+    trig="experiments/$CELL_REL/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_${INIT:-stripe}_${MODEL_FLAG}_${DATASET}_1vs0.pt"
+    [ -f "$trig" ] || { echo "[ABORT] SKIP_GEN=1 but the trigger does not exist yet: $trig" >&2; exit 1; }
+    echo "[PHASE] EXPERT and GEN skipped (SKIP_GEN=1), trigger found: $trig"
+else
+    if [ -n "$CHECKPOINT_TAG" ]; then
+        gen_dep="$EXTRA_GEN_DEP"
+        echo "[PHASE] EXPERT skipped: reusing out/checkpoints/${MODEL_FLAG}_1xs_${CHECKPOINT_TAG}/seed${SEED}"
+    else
+        EXPERT_JOBS=("python run_experiment.py $EXP_BASE_REL/train_expert/${MODEL_FLAG}_1xs_${VARIANT_TAG}/seed${SEED}|${VARIANT_TAG}_expert_${MODEL_FLAG}_seed${SEED}")
+        TIME_PER_TASK="$EXPERT_TIME"
+        submit_job_pool_slurm EXPERT_JOBS "${VARIANT_TAG}_expert" "" || exit 1
+        expert_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_expert" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
+        gen_dep="afterok:$expert_barrier"
+        [ -n "$EXTRA_GEN_DEP" ] && gen_dep="$gen_dep:${EXTRA_GEN_DEP#afterok:}"
+        echo "[PHASE] EXPERT submitted -> barrier $expert_barrier"
+    fi
 
-GEN_JOBS=("python run_experiment.py $CELL_REL/gen_labels_trigger_joint|${VARIANT_TAG}_gen_${MODEL_FLAG}_${DATASET}_seed${SEED}")
-TIME_PER_TASK="$GEN_TIME"
-submit_job_pool_slurm GEN_JOBS "${VARIANT_TAG}_gen" "afterok:$expert_barrier" || exit 1
-gen_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_gen" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
-echo "[PHASE] GEN submitted -> barrier $gen_barrier"
+    GEN_JOBS=("python run_experiment.py $CELL_REL/gen_labels_trigger_joint|${VARIANT_TAG}_gen_${MODEL_FLAG}_${DATASET}_seed${SEED}")
+    TIME_PER_TASK="$GEN_TIME"
+    submit_job_pool_slurm GEN_JOBS "${VARIANT_TAG}_gen" "$gen_dep" || exit 1
+    gen_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_gen" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
+    echo "[PHASE] GEN submitted -> barrier $gen_barrier"
+    GEN_BARRIER_DEP="afterok:$gen_barrier"
+fi
 
 # ---------------------------------------------------------------------------
 # Side job: automatic trigger visualization, right after GEN -- doesn't
@@ -162,25 +268,33 @@ viz_cmd+=" --model-flag $MODEL_FLAG --dataset $DATASET --seed $SEED --trigger-ty
 viz_cmd+=" --out experiments/$VIZ_OUT"
 VIZ_JOBS=("$viz_cmd|${VARIANT_TAG}_viz_${MODEL_FLAG}_${DATASET}_seed${SEED}")
 TIME_PER_TASK="00:05:00"
-GPUS_PER_TASK=0 CPUS_PER_TASK=2 MEM_PER_TASK=4G submit_job_pool_slurm VIZ_JOBS "${VARIANT_TAG}_viz" "afterok:$gen_barrier" || exit 1
+GPUS_PER_TASK=0 CPUS_PER_TASK=2 MEM_PER_TASK=4G submit_job_pool_slurm VIZ_JOBS "${VARIANT_TAG}_viz" "$GEN_BARRIER_DEP" || exit 1
 echo "[PHASE] trigger visualization submitted -> will land at experiments/$VIZ_OUT"
+if [ "$GEN_ONLY" = "1" ]; then
+    echo "[DONE] GEN_ONLY=1: GEN + visualization submitted, no flips/user jobs (resubmit with SKIP_GEN=1 once the trigger is screened)."
+    exit 0
+fi
 
 # ---------------------------------------------------------------------------
 # Branch A: centralized (1 poisoned / 0 honest, mean -- a no-op aggregator)
 # ---------------------------------------------------------------------------
-CEN_FLIPS_JOBS=("python run_experiment.py $CELL_REL/select_flips|${VARIANT_TAG}_cen_flips_${MODEL_FLAG}_${DATASET}_seed${SEED}")
-TIME_PER_TASK="$FLIPS_TIME"
-GPUS_PER_TASK=0 submit_job_pool_slurm CEN_FLIPS_JOBS "${VARIANT_TAG}_cen_flips" "afterok:$gen_barrier" || exit 1
-cen_flips_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_cen_flips" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
-echo "[PHASE] CENTRALIZED FLIPS submitted -> barrier $cen_flips_barrier"
+if [ "$SKIP_CENTRALIZED" = "1" ]; then
+    echo "[PHASE] CENTRALIZED branch skipped (SKIP_CENTRALIZED=1)"
+else
+    CEN_FLIPS_JOBS=("python run_experiment.py $CELL_REL/select_flips|${VARIANT_TAG}_cen_flips_${MODEL_FLAG}_${DATASET}_seed${SEED}")
+    TIME_PER_TASK="$FLIPS_TIME"
+    GPUS_PER_TASK=0 submit_job_pool_slurm CEN_FLIPS_JOBS "${VARIANT_TAG}_cen_flips" "$GEN_BARRIER_DEP" || exit 1
+    cen_flips_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_cen_flips" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
+    echo "[PHASE] CENTRALIZED FLIPS submitted -> barrier $cen_flips_barrier"
 
-CEN_USER_JOBS=()
-for budget in $BUDGETS_SINGLE; do
-    CEN_USER_JOBS+=("python run_experiment.py $CELL_REL/train_user_${budget}|${VARIANT_TAG}_cen_user_${MODEL_FLAG}_${DATASET}_seed${SEED}_${budget}")
-done
-TIME_PER_TASK="$USER_TIME"
-submit_job_pool_slurm CEN_USER_JOBS "${VARIANT_TAG}_cen_user_seed${SEED}" "afterok:$cen_flips_barrier" || exit 1
-echo "[PHASE] CENTRALIZED USER submitted (${#CEN_USER_JOBS[@]} jobs)."
+    CEN_USER_JOBS=()
+    for budget in $BUDGETS_SINGLE; do
+        CEN_USER_JOBS+=("python run_experiment.py $CELL_REL/train_user_${budget}|${VARIANT_TAG}_cen_user_${MODEL_FLAG}_${DATASET}_seed${SEED}_${budget}")
+    done
+    TIME_PER_TASK="$USER_TIME"
+    submit_job_pool_slurm CEN_USER_JOBS "${VARIANT_TAG}_cen_user_seed${SEED}" "afterok:$cen_flips_barrier" || exit 1
+    echo "[PHASE] CENTRALIZED USER submitted (${#CEN_USER_JOBS[@]} jobs)."
+fi
 
 # ---------------------------------------------------------------------------
 # Branch B: federated deploy (multikrum, 3vs7 by default) of the SAME trigger.
@@ -193,9 +307,12 @@ fed_gen_cmd+=" --trigger-type $TRIGGER_TYPE --exp-base-tag $VARIANT_TAG --model-
 fed_gen_cmd+=" --budgets '$BUDGETS_SINGLE' --deploy-num-poisoned $DEPLOY_NUM_POISONED"
 fed_gen_cmd+=" --deploy-num-honests $DEPLOY_NUM_HONESTS --deploy-agg-method $DEPLOY_AGG_METHOD"
 [ "$SPLIT_BATCH" = "1" ] && fed_gen_cmd+=" --split-batch-across-workers"
+[ -n "$CHECKPOINT_TAG" ] && fed_gen_cmd+=" --checkpoint-tag $CHECKPOINT_TAG"
+[ -n "$SOURCE_LABEL" ] && fed_gen_cmd+=" --source-label $SOURCE_LABEL"
+[ -n "$TARGET_LABEL" ] && fed_gen_cmd+=" --target-label $TARGET_LABEL"
 FED_GEN_JOBS=("$fed_gen_cmd|${VARIANT_TAG}_fed_gen_${MODEL_FLAG}_${DATASET}_seed${SEED}")
 TIME_PER_TASK="$GEN_CONFIGS_TIME"
-GPUS_PER_TASK=0 CPUS_PER_TASK=2 MEM_PER_TASK=4G submit_job_pool_slurm FED_GEN_JOBS "${VARIANT_TAG}_fed_gen" "afterok:$gen_barrier" || exit 1
+GPUS_PER_TASK=0 CPUS_PER_TASK=2 MEM_PER_TASK=4G submit_job_pool_slurm FED_GEN_JOBS "${VARIANT_TAG}_fed_gen" "$GEN_BARRIER_DEP" || exit 1
 fed_gen_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_fed_gen" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
 echo "[PHASE] FED_GEN submitted -> barrier $fed_gen_barrier"
 

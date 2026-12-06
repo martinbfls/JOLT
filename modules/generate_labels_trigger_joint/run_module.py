@@ -5,7 +5,9 @@ The trigger is an additive perturbation, a WaNet-style warp, or both composed (t
 
 from pathlib import Path
 import math
+import os
 import random
+import shutil
 import sys
 import json
 import warnings
@@ -27,6 +29,7 @@ from modules.base_utils.util import (
     make_pbar,
     needs_big_ims,
     slurmify_path,
+    local_storage_path,
     clf_loss,
     clf_eval,
     softmax,
@@ -48,6 +51,7 @@ from modules.optimizing_trigger.utils import (
     get_mu,
     init_delta,
     init_warp_field,
+    freq_band_mask,
     raw_to_trigger_preprocess,
     get_raw_clean_dataset,
     trigger_penalty,
@@ -58,6 +62,7 @@ from modules.generate_labels_trigger_joint.utils import (
     TriggerMTTDataset,
     extract_experts_biased,
     build_expert_pool,
+    load_expert_pool,
     directional_floor_penalty,
     magnitude_floor_penalty,
     project_trigger_constraints,
@@ -65,9 +70,64 @@ from modules.generate_labels_trigger_joint.utils import (
     grad_mismatch_penalty,
     grad_cosine_penalty,
     lpips_penalty,
+    full_trigger_target_penalty,
+    color_shift_penalty,
     margin_floor_penalty,
     poison_consistency,
 )
+
+
+# Config keys whose change makes a resume snapshot unusable (different variables, shapes or
+# objective); any other difference is only reported. attack_config.iterations may change: that
+# is how a finished run is extended.
+_RESUME_STRICT_KEYS = (
+    "expert_model", "dataset", "source_label", "target_label", "trigger_type", "warp_k",
+    "photo_contrast", "photo_brightness", "photo_local_contrast", "photo_local_brightness",
+    "photo_local_grid", "color_mix", "kernel_budget", "affine_budget", "chroma_budget", "chroma_grid",
+    "tone_budget", "tone_knots", "vignette_budget", "freq_budget", "freq_lo", "freq_hi", "num_honests", "num_poisoned", "agg_method", "attack",
+    "train_pct", "clean_trajectory",
+)
+
+
+def _check_resume_compatible(saved_args, args):
+    """Raises if the snapshot was written by an incompatible config, warns on other differences."""
+    strict = [k for k in _RESUME_STRICT_KEYS if saved_args.get(k) != args.get(k)]
+    if strict:
+        raise ValueError(
+            "resume_state_path holds a snapshot of an incompatible run (differs on "
+            + ", ".join(f"{k}: {saved_args.get(k)!r} -> {args.get(k)!r}" for k in strict)
+            + ") -- delete it to start over."
+        )
+
+    def _strip(a):
+        a = dict(a)
+        a["attack_config"] = {k: v for k, v in dict(a.get("attack_config", {})).items() if k != "iterations"}
+        return a
+
+    saved, cur = _strip(saved_args), _strip(args)
+    other = sorted(k for k in set(saved) | set(cur) if saved.get(k) != cur.get(k))
+    if other:
+        print(f"WARNING [resume]: config differs from the snapshot's on {other} -- resuming anyway.")
+
+
+def _rng_state():
+    return {
+        "python": random.getstate(),
+        "numpy": np.random.get_state(),
+        "torch": torch.get_rng_state(),
+        "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+    }
+
+
+def _set_rng_state(rng):
+    random.setstate(rng["python"])
+    np.random.set_state(rng["numpy"])
+    torch.set_rng_state(rng["torch"])
+    if rng["cuda"] is not None and torch.cuda.is_available():
+        try:
+            torch.cuda.set_rng_state_all(rng["cuda"])
+        except (RuntimeError, IndexError) as e:  # a different GPU count than the saving machine
+            print(f"WARNING [resume]: CUDA RNG state not restored ({e}).")
 
 
 def run(experiment_name, module_name, **kwargs):
@@ -101,14 +161,14 @@ def run(experiment_name, module_name, **kwargs):
         x_label="Optimization step", use_config_metrics_path=False,
     )
     tracker.add_plot_group("asr_all", ["expert_asr", "expert_asr_frozen", "retrain_expert_asr"], ylabel="ASR (%)")
-    tracker.add_plot_group("losses", ["matching_term", "L_bd_mean", "L_joint_mean", "L_lpips_mean"], ylabel="Loss")
+    tracker.add_plot_group("losses", ["matching_term", "L_bd_mean", "L_joint_mean", "L_clean_mean", "L_lpips_mean"], ylabel="Loss")
     tracker.add_plot_group("trigger_norm", ["delta_l2", "delta_linf"], ylabel="Trigger norm")
     tracker.add_plot_group(
         "trigger_alignment", ["cos_target", "cos_source", "cos_delta_to_init"], ylabel="Cosine similarity",
     )
 
-    input_pths = args["input_pths"]
-    opt_pths = args["opt_pths"]
+    input_pths = local_storage_path(args["input_pths"])
+    opt_pths = local_storage_path(args["opt_pths"])
     expert_model_flag = args["expert_model"]
     dataset_flag = args["dataset"]
     clean_label = args["source_label"]
@@ -170,8 +230,69 @@ def run(experiment_name, module_name, **kwargs):
     lr_delta = args.get("lr_delta", 1e-2)
     # the control grid lives in pixels, on a different scale than the additive delta in [0, 1]
     lr_warp = args.get("lr_warp", 1e-1)
+    # photometric half of the hybrid trigger: per-channel contrast (gain = 1 + a, |a| <= photo_contrast)
+    # and brightness (shift b, |b| <= photo_brightness), applied between the warp and the additive delta.
+    # Both budgets at 0 (default) = off, the trigger is then exactly the warp + additive one.
+    photo_contrast = args.get("photo_contrast", 0.0)
+    photo_brightness = args.get("photo_brightness", 0.0)
+    lr_photo = args.get("lr_photo", 1e-2)
+    has_photo = photo_contrast > 0 or photo_brightness > 0
+    if has_photo and not is_hybrid:
+        raise ValueError(
+            f"photo_contrast/photo_brightness need trigger_type='hybrid', got {trigger_type!r}"
+        )
+    # Extra expressive transformations (all hybrid-only, off at 0): each a deviation from the identity,
+    # box-bounded by its budget and optimized in the same Adam (lr_ext). Composition order and exact
+    # definitions: apply_trigger_raw / apply_kernel / apply_color_mix / apply_photo_local.
+    photo_local_grid = args.get("photo_local_grid", 4)
+    photo_local_contrast = args.get("photo_local_contrast", 0.0)
+    photo_local_brightness = args.get("photo_local_brightness", 0.0)
+    color_mix_budget = args.get("color_mix", 0.0)
+    kernel_budget = args.get("kernel_budget", 0.0)
+    lr_ext = args.get("lr_ext", 1e-2)
+    # more of them (same conventions): a global affine transform (affine_budget on each of the 6
+    # deviations), a per-channel chromatic-aberration displacement field (chroma_budget px, chroma_grid^2
+    # cells), a per-channel tone curve (tone_budget on each of tone_knots knots) and an illumination
+    # gain (vignette_budget on each of 4 coefficients per channel)
+    affine_budget = args.get("affine_budget", 0.0)
+    chroma_budget = args.get("chroma_budget", 0.0)
+    chroma_grid = args.get("chroma_grid", 4)
+    tone_budget = args.get("tone_budget", 0.0)
+    tone_knots = args.get("tone_knots", 8)
+    vignette_budget = args.get("vignette_budget", 0.0)
+    # frequency-domain chrominance perturbation (apply_freq): orthonormal 2D DCT coefficients of (dCb, dCr),
+    # each |coef| <= freq_budget, non-zero only in the band freq_lo <= u + v <= freq_hi (zero frequency excluded)
+    freq_budget = args.get("freq_budget", 0.0)
+    freq_lo = max(int(args.get("freq_lo", 1)), 1)
+    freq_hi = int(args.get("freq_hi", 10 ** 6))
+    has_photo_local = photo_local_contrast > 0 or photo_local_brightness > 0
+    has_color_mix = color_mix_budget > 0
+    has_kernel = kernel_budget > 0
+    has_ext = (has_photo_local or has_color_mix or has_kernel or affine_budget > 0 or chroma_budget > 0
+               or tone_budget > 0 or vignette_budget > 0 or freq_budget > 0)
+    if has_ext and not is_hybrid:
+        raise ValueError(
+            "photo_local_*/color_mix/kernel_budget/affine_budget/chroma_budget/tone_budget/vignette_budget/freq_budget "
+            "need trigger_type='hybrid', "
+            f"got {trigger_type!r}"
+        )
     lambda_bd = args.get("lambda_bd", 1.0)
     lambda_joint = args.get("lambda_joint", 0.0)
+    # L_clean = -CE(clean_expert(triggered batch), y): maximizes a CLEAN model's loss on the triggered
+    # inputs, so the trigger only works through what the poisoned trajectory learns, not as a generic
+    # adversarial perturbation. clean_expert_path: state_dict of the same architecture trained on a
+    # healthy dataset (train_expert with budget = 0, its final_model_path copy). Read as-is, NOT through
+    # local_storage_path: it lives on the shared NFS home so that a job on any machine can load it.
+    lambda_clean = args.get("lambda_clean", 0.0)
+    track_clean = lambda_clean != 0
+    clean_expert_path = args.get("clean_expert_path", None)
+    # clean_loss_cap: per-row ceiling on the clean expert's CE, L_clean = -mean(min(CE_i, cap)). -CE has no floor,
+    # so without it the term grows without bound and can dominate; a row above the cap has no gradient. None = off.
+    clean_loss_cap = args.get("clean_loss_cap", None)
+    if clean_loss_cap is not None and clean_loss_cap <= 0:
+        raise ValueError(f"clean_loss_cap must be > 0, got {clean_loss_cap}")
+    if track_clean and clean_expert_path is None:
+        raise ValueError("lambda_clean != 0 requires clean_expert_path.")
     track_joint = lambda_joint != 0
     lambda_penalty = args.get("lambda_penalty", 0.0)
     lambda_delta = args.get("lambda_delta", 0.0)
@@ -223,6 +344,10 @@ def run(experiment_name, module_name, **kwargs):
     track_poison_grad = track_gradmatch or track_match or track_consistency
 
     lambda_lpips = args.get("lambda_lpips", 0.0)
+    # Hinge on cos(mean change of the WHOLE trigger, mu_target - mu_source) (full_trigger_target_penalty), margin kappa.
+    lambda_penalty_full = args.get("lambda_penalty_full", 0.0)
+    # Weight of the colour-neutrality term: global per-channel colour shift of the whole trigger (color_shift_penalty).
+    lambda_color = args.get("lambda_color", 0.0)
     lpips_model = None
     if lambda_lpips > 0:
         import lpips as _lpips_pkg
@@ -264,6 +389,23 @@ def run(experiment_name, module_name, **kwargs):
     if metrics_log_path is not None:
         metrics_log_path = slurmify_path(metrics_log_path, slurm_id)
     history = [] if metrics_log_path else None
+
+    # Per-outer-iteration snapshot of the whole optimization (labels, trigger, both optimizers,
+    # RNGs, metric histories), overwritten after every iteration: a rerun of the same config
+    # resumes from it instead of starting over, and raising attack_config.iterations afterwards
+    # continues a finished run. Kept with the cell's outputs (not on the machine-local disk), so a
+    # resumed run may land on any machine. Unset = no snapshot, no resume.
+    resume_state_path = args.get("resume_state_path", None)
+    if resume_state_path is not None:
+        resume_state_path = Path(slurmify_path(resume_state_path, slurm_id))
+    resume_state = None
+    if resume_state_path is not None and resume_state_path.exists():
+        resume_state = torch.load(resume_state_path, map_location="cpu", weights_only=False)
+        _check_resume_compatible(resume_state["args"], args)
+        print(
+            f"[resume] {resume_state_path}: resuming at outer iteration {resume_state['next_it']}"
+            f"/{config['iterations']} (expert retraining round {resume_state['expert_retrain_round']})."
+        )
 
     Path(output_dir).mkdir(parents=True, exist_ok=True)
 
@@ -317,6 +459,14 @@ def run(experiment_name, module_name, **kwargs):
     if lpips_model is not None:
         lpips_model = lpips_model.to(device)
 
+    clean_expert = None
+    if track_clean:
+        clean_expert = load_model(expert_model_flag, n_classes)
+        clean_expert.load_state_dict(torch.load(clean_expert_path, map_location=device))
+        clean_expert.eval()  # frozen: BN running stats, no dropout; only the input path carries gradient
+        for p_ in clean_expert.parameters():
+            p_.requires_grad_(False)
+
     mu = get_mu(dataset_flag, target_label, device, model_flag=expert_model_flag)
     mu_source = (
         mu
@@ -329,11 +479,13 @@ def run(experiment_name, module_name, **kwargs):
         )
     )
 
-    def apply_trigger(x_raw, d, cg):
-        """Preprocessed triggered images for the optimized variables: the additive delta `d` and
-        the warp control grid `cg` (each None when its component is off; see apply_trigger_raw)."""
+    def apply_trigger(x_raw, d, cg, ph=None, ex=None):
+        """Preprocessed triggered images for the optimized variables: the additive delta `d`, the
+        warp control grid `cg` and the photometric (2, C) tensor `ph` (each None when its component
+        is off; see apply_trigger_raw)."""
         return raw_to_trigger_preprocess(
             x_raw, d, dataset_flag=dataset_flag, model_flag=expert_model_flag, control_grid=cg, s=warp_s,
+            photo=ph, ext=ex,
         )
 
     def trigger_artifact():
@@ -349,9 +501,46 @@ def run(experiment_name, module_name, **kwargs):
         }
         if has_additive:
             artifact["delta"] = delta_add.detach().cpu()
+        if has_photo:
+            artifact["photo"] = photo.detach().cpu()
+            artifact["photo_contrast"] = photo_contrast
+            artifact["photo_brightness"] = photo_brightness
+        if has_ext:
+            artifact["ext"] = {k: v.detach().cpu() for k, v in ext.items()}
+            artifact["ext_budgets"] = {
+                "photo_local_contrast": photo_local_contrast, "photo_local_brightness": photo_local_brightness,
+                "color_mix": color_mix_budget, "kernel_budget": kernel_budget, "affine_budget": affine_budget,
+                "chroma_budget": chroma_budget, "tone_budget": tone_budget, "vignette_budget": vignette_budget,
+                "freq_budget": freq_budget, "freq_lo": freq_lo, "freq_hi": freq_hi,
+            }
         return artifact
 
     warp_grid = init_warp_field(warp_k, warp_s, device=device) if has_warp else None
+    # (2, C): row 0 contrast deviation, row 1 brightness shift; starts at 0 = identity
+    photo = torch.zeros(2, mu.shape[0], device=device) if has_photo else None
+    # extra transformations, name -> leaf tensor, all 0 = identity (see apply_trigger_raw)
+    n_ch = mu.shape[0]
+    ext = {}
+    if has_kernel:
+        ext["kernel"] = torch.zeros(n_ch, 3, 3, device=device)
+    if has_color_mix:
+        ext["color_mix"] = torch.zeros(n_ch, n_ch, device=device)
+    if has_photo_local:
+        ext["photo_local"] = torch.zeros(2, n_ch, photo_local_grid, photo_local_grid, device=device)
+    if affine_budget > 0:
+        ext["affine"] = torch.zeros(6, device=device)
+    if chroma_budget > 0:
+        ext["chroma"] = torch.zeros(n_ch, 2, chroma_grid, chroma_grid, device=device)
+    if tone_budget > 0:
+        ext["tone"] = torch.zeros(n_ch, tone_knots, device=device)
+    if vignette_budget > 0:
+        ext["vignette"] = torch.zeros(n_ch, 4, device=device)
+    freq_mask = None
+    if freq_budget > 0:
+        ext["freq"] = torch.zeros(2, *mu.shape[-2:], device=device)  # (Cb, Cr) DCT coefficients
+        freq_mask = freq_band_mask(*mu.shape[-2:], freq_lo, freq_hi, device=device)
+        print(f"freq trigger: {int(freq_mask.sum().item())} DCT coefficients per chroma channel in the band "
+              f"{freq_lo} <= u + v <= {freq_hi}, budget {freq_budget} each")
     delta_add = (
         init_delta(
             mu.shape,
@@ -368,7 +557,8 @@ def run(experiment_name, module_name, **kwargs):
     # to -- the additive perturbation whenever there is one, the control grid under the warp-only
     # trigger (where it is the single optimized variable, as before this file knew about 'hybrid').
     delta = delta_add if has_additive else warp_grid
-    trigger_vars = [v for v in (delta_add, warp_grid) if v is not None]
+    trigger_vars = [v for v in (delta_add, warp_grid, photo) if v is not None] + list(ext.values())
+    warp_var_idx = next(i for i, v in enumerate(trigger_vars) if v is warp_grid) if has_warp else None
 
     def accumulate_trigger_grad(loss, weight, extra_targets=(), create_graph=False):
         """Adds weight * dloss/dv into every trigger variable's own .grad -- the manual,
@@ -408,9 +598,12 @@ def run(experiment_name, module_name, **kwargs):
     if is_hybrid:
         # one Adam over both components, each with its own learning rate (they live on different
         # scales: [0, 1] intensity for delta, pixels for the control grid)
-        optimizer_delta = torch.optim.Adam(
-            [{"params": [delta_add], "lr": lr_delta}, {"params": [warp_grid], "lr": lr_warp}]
-        )
+        param_groups = [{"params": [delta_add], "lr": lr_delta}, {"params": [warp_grid], "lr": lr_warp}]
+        if has_photo:
+            param_groups.append({"params": [photo], "lr": lr_photo})
+        if ext:
+            param_groups.append({"params": list(ext.values()), "lr": lr_ext})
+        optimizer_delta = torch.optim.Adam(param_groups)
     else:
         optimizer_delta = torch.optim.Adam([delta], lr=lr_warp if has_warp else lr_delta)
 
@@ -454,12 +647,19 @@ def run(experiment_name, module_name, **kwargs):
     delta_init = None
     delta_add_init = None
     warp_grid_init = None
+    photo_init = None
+    ext_init = None
     prev_delta_sign = None
 
     expert_pool = None
-    if pool_size != 1:
+    pool_paths = None
+    if pool_size != 1 and resume_state is None:
         print(f"Preloading up to {pool_size} expert checkpoints into RAM (float32, CPU)...")
-        expert_pool, pool_size = build_expert_pool(expert_starts, expert_opt_starts, pool_size)
+        expert_pool, pool_size, pool_paths = build_expert_pool(expert_starts, expert_opt_starts, pool_size)
+    elif resume_state is not None:
+        # the pool is restored (or rebuilt by a retraining round) below, with the rest of the state
+        pool_size = resume_state["pool_size"]
+        n_checkpoints_per_step = resume_state["n_checkpoints_per_step"]
 
     if n_checkpoints_per_step > pool_size:
         raise ValueError(
@@ -501,16 +701,37 @@ def run(experiment_name, module_name, **kwargs):
         drawn = random.sample(expert_pool, n_checkpoints_per_step)
         return [(checkpoint, _opt_state_to_device(opt_state_cpu, device)) for checkpoint, opt_state_cpu in drawn]
 
-    retrain_base_dir = Path(output_dir).parent / "expert_retrain"
+    # Read back only by this run, so machine-local under the NFS executor (no-op otherwise).
+    # Every round OVERWRITES the previous one's trajectory (expert index 0, like train_expert's
+    # own layout): only the latest round is ever read back -- its pool is loaded into RAM right
+    # after it is written -- and a 200-epoch trajectory is ~3 GB. The marker names the round the
+    # directory holds once complete; it is removed before a round starts overwriting it.
+    retrain_base_dir = Path(local_storage_path(Path(output_dir).parent / "expert_retrain"))
+    retrain_dir = retrain_base_dir / "0"
+    retrain_marker = retrain_base_dir / "complete_round.txt"
+    retrain_input_pths = str(retrain_base_dir / "{}" / "model_{}_{}.pth")
+    retrain_opt_pths = str(retrain_base_dir / "{}" / "model_{}_{}_opt.pth")
+
+    def _retrained_round_on_disk():
+        """Round whose complete trajectory retrain_dir holds, or None."""
+        try:
+            return int(retrain_marker.read_text().strip())
+        except (OSError, ValueError):
+            return None
 
     def _retrain_expert_with_trigger(round_idx, it, remaining_iterations):
-        nonlocal expert_starts, expert_opt_starts, expert_pool, pool_size, n_checkpoints_per_step
+        nonlocal expert_starts, expert_opt_starts, expert_pool, pool_size, n_checkpoints_per_step, pool_paths
 
         norms = []
         if has_additive:
             norms.append(f"||delta||_inf={delta_add.abs().max().item():.4f}")
         if has_warp:
             norms.append(f"||control_grid||_inf={warp_grid.abs().max().item():.4f}")
+        if has_photo:
+            norms.append(f"|contrast|_max={photo[0].abs().max().item():.4f}, "
+                         f"|brightness|_max={photo[1].abs().max().item():.4f}")
+        for name_, v_ in ext.items():
+            norms.append(f"|{name_}|_max={v_.abs().max().item():.4f}")
         print(
             f"[expert_retrain] round {round_idx}: retraining a fresh expert for "
             f"{expert_retrain_epochs} epochs against the CURRENT trigger ({', '.join(norms)})..."
@@ -555,7 +776,8 @@ def run(experiment_name, module_name, **kwargs):
             optim_kwargs=expert_retrain_optim_kwargs,
             scheduler_kwargs=expert_retrain_scheduler_kwargs,
         )
-        round_dir = retrain_base_dir / f"round{round_idx}" / "0"
+        retrain_marker.unlink(missing_ok=True)
+        shutil.rmtree(retrain_dir, ignore_errors=True)
         # No per-epoch test_data: mini_train would only print it (record=False, result unused).
         mini_train(
             model=retrain_model,
@@ -570,17 +792,17 @@ def run(experiment_name, module_name, **kwargs):
                 e,
                 i,
                 expert_retrain_checkpoint_iters,
-                str(round_dir),
+                str(retrain_dir),
             ),
         )
+        retrain_marker.write_text(f"{round_idx}\n")
 
         retrain_cta = clf_eval(retrain_model, test)[0]
         retrain_asr = clf_eval(retrain_model, poison_test.poison_dataset)[0]
         print(f"[expert_retrain] round {round_idx}: retrained expert CTA={retrain_cta:.4f} ASR={retrain_asr:.4f}")
         tracker.log(global_step, retrain_expert_cta=retrain_cta, retrain_expert_asr=retrain_asr)
 
-        round_input_pths = str(retrain_base_dir / f"round{round_idx}" / "{}" / "model_{}_{}.pth")
-        round_opt_pths = str(retrain_base_dir / f"round{round_idx}" / "{}" / "model_{}_{}_opt.pth")
+        round_input_pths, round_opt_pths = retrain_input_pths, retrain_opt_pths
         extract_iterations = max(remaining_iterations, pool_size) if pool_size != 1 else remaining_iterations
         if checkpoint_sampling == "uniform":
             new_starts, new_opt_starts = extract_experts(
@@ -605,7 +827,7 @@ def run(experiment_name, module_name, **kwargs):
                 f"[expert_retrain] round {round_idx}: refreshing the {pool_size}-checkpoint "
                 "pool from the retrained trajectory..."
             )
-            expert_pool, pool_size = build_expert_pool(
+            expert_pool, pool_size, pool_paths = build_expert_pool(
                 new_starts,
                 new_opt_starts,
                 pool_size,
@@ -627,10 +849,120 @@ def run(experiment_name, module_name, **kwargs):
     mag_active_window = []
     ANTI_COLLAPSE_WINDOW = 50
     global_step = 0
+    start_it = 0
+    expert_retrain_round = 0
 
-    with make_pbar(total=config["iterations"] * len(mtt_dataset)) as pbar:
-        expert_retrain_round = 0
-        for it in range(config["iterations"]):
+    def _cpu(t):
+        return None if t is None else t.detach().cpu().clone()
+
+    def _save_resume_state(next_it):
+        """Snapshot after outer iteration next_it-1 (atomic overwrite), plus that iteration's trigger."""
+        if resume_state_path is None:
+            return
+        state = {
+            "version": 1,
+            "args": json.loads(json.dumps(args)),  # plain dicts: toml's inline tables don't pickle
+            "next_it": next_it,
+            "expert_retrain_round": expert_retrain_round,
+            "global_step": global_step,
+            "labels_syn": _cpu(labels_syn),
+            "optimizer_labels": optimizer_labels.state_dict(),
+            "trigger": {"delta_add": _cpu(delta_add), "warp_grid": _cpu(warp_grid), "photo": _cpu(photo)},
+            "ext": {k: _cpu(v) for k, v in ext.items()},
+            "ext_init": None if ext_init is None else {k: _cpu(v) for k, v in ext_init.items()},
+            "optimizer_delta": optimizer_delta.state_dict(),
+            "trigger_init": {
+                "delta_add": _cpu(delta_add_init), "warp_grid": _cpu(warp_grid_init), "photo": _cpu(photo_init),
+            },
+            "prev_delta_sign": _cpu(prev_delta_sign),
+            "align_active_window": align_active_window,
+            "mag_active_window": mag_active_window,
+            "losses": losses,
+            "history": history,
+            "tracker_history": tracker._history,
+            "lambdas": {
+                "lambda_bd": lambda_bd, "lambda_gradmatch": lambda_gradmatch,
+                "lambda_lpips": lambda_lpips, "lambda_consistency": lambda_consistency,
+            },
+            "pool_size": pool_size,
+            "n_checkpoints_per_step": n_checkpoints_per_step,
+            "pool_paths": pool_paths,
+            "expert_starts": expert_starts,
+            "expert_opt_starts": expert_opt_starts,
+            "rng": _rng_state(),
+        }
+        resume_state_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = resume_state_path.with_name(resume_state_path.name + ".tmp")
+        torch.save(state, tmp)
+        os.replace(tmp, resume_state_path)
+        torch.save(trigger_artifact(), resume_state_path.parent / f"trigger_it{next_it:03d}.pt")
+        print(f"[resume] state saved after outer iteration {next_it}/{config['iterations']} -> {resume_state_path}")
+
+    if resume_state is not None:
+        st = resume_state
+        with torch.no_grad():
+            labels_syn.copy_(st["labels_syn"])
+            for name, v in (("delta_add", delta_add), ("warp_grid", warp_grid), ("photo", photo)):
+                if v is not None:
+                    v.copy_(st["trigger"][name].to(v.device))
+        # load_state_dict also restores the saved hyperparameters (lr, ...): keep the config's.
+        for opt, saved in ((optimizer_labels, st["optimizer_labels"]), (optimizer_delta, st["optimizer_delta"])):
+            hyper = [{k: v for k, v in g.items() if k != "params"} for g in opt.param_groups]
+            opt.load_state_dict(saved)
+            for g, h in zip(opt.param_groups, hyper):
+                g.update(h)
+
+        def _dev(t):
+            return None if t is None else t.to(device)
+
+        delta_add_init = _dev(st["trigger_init"]["delta_add"])
+        warp_grid_init = _dev(st["trigger_init"]["warp_grid"])
+        photo_init = _dev(st["trigger_init"]["photo"])
+        for k_, v_ in ext.items():
+            with torch.no_grad():
+                v_.copy_(st["ext"][k_].to(v_.device))
+        ext_init = None if st.get("ext_init") is None else {k_: _dev(v_) for k_, v_ in st["ext_init"].items()}
+        delta_init = delta_add_init if has_additive else warp_grid_init
+        prev_delta_sign = _dev(st["prev_delta_sign"])
+        align_active_window = st["align_active_window"]
+        mag_active_window = st["mag_active_window"]
+        losses = st["losses"]
+        if history is not None and st["history"] is not None:
+            history = st["history"]
+        tracker._history = st["tracker_history"]
+        lambda_bd = st["lambdas"]["lambda_bd"]
+        lambda_gradmatch = st["lambdas"]["lambda_gradmatch"]
+        lambda_lpips = st["lambdas"]["lambda_lpips"]
+        lambda_consistency = st["lambdas"]["lambda_consistency"]
+        global_step = st["global_step"]
+        start_it = st["next_it"]
+        expert_retrain_round = st["expert_retrain_round"]
+        expert_starts, expert_opt_starts = st["expert_starts"], st["expert_opt_starts"]
+        pool_paths = st["pool_paths"]
+
+        # The next iteration needs the pool unless it starts with a retraining round of its own.
+        retrains_first = bool(expert_retrain_interval) and start_it > 0 and start_it % expert_retrain_interval == 0
+        if pool_size != 1 and start_it < config["iterations"] and not retrains_first:
+            on_disk = expert_retrain_round == 0 or _retrained_round_on_disk() == expert_retrain_round
+            if on_disk and all(os.path.exists(p) and os.path.exists(o) for p, o in pool_paths):
+                print(f"[resume] reloading the {len(pool_paths)}-checkpoint pool...")
+                expert_pool = load_expert_pool(pool_paths)
+            elif expert_retrain_round > 0:
+                print(
+                    f"[resume] round {expert_retrain_round}'s retrained trajectory is not on this "
+                    "machine -- retraining it against the restored trigger."
+                )
+                _retrain_expert_with_trigger(expert_retrain_round, start_it, config["iterations"] - start_it)
+            else:
+                missing = [p for p, o in pool_paths if not (os.path.exists(p) and os.path.exists(o))]
+                raise FileNotFoundError(f"[resume] initial expert checkpoints missing, e.g. {missing[:3]}")
+        _set_rng_state(st["rng"])
+
+    with make_pbar(
+        total=config["iterations"] * len(mtt_dataset),
+        initial=min(start_it, config["iterations"]) * len(mtt_dataset),
+    ) as pbar:
+        for it in range(start_it, config["iterations"]):
             if expert_retrain_interval and it > 0 and it % expert_retrain_interval == 0:
                 expert_retrain_round += 1
                 _retrain_expert_with_trigger(
@@ -653,7 +985,10 @@ def run(experiment_name, module_name, **kwargs):
                 matching_term_list = []
                 L_bd_mean_list = []
                 L_joint_mean_list = []
+                L_clean_mean_list = []
                 L_lpips_mean_list = []
+                L_penfull_mean_list = []
+                L_color_mean_list = []
 
                 margin_list = []
                 margin_raw_mean_list = []
@@ -681,8 +1016,14 @@ def run(experiment_name, module_name, **kwargs):
 
                     L_joint_sum = torch.tensor(0.0, device=device)
                     n_joint_valid = 0
+                    L_clean_sum = torch.tensor(0.0, device=device)
+                    n_clean_valid = 0
                     L_lpips_sum = torch.tensor(0.0, device=device)
                     n_lpips_valid = 0
+                    L_penfull_sum = 0.0
+                    n_penfull_valid = 0
+                    L_color_sum = 0.0
+                    n_color_valid = 0
 
                     margin_sum = torch.tensor(0.0, device=device)
                     margin_raw_sum = torch.tensor(0.0, device=device)
@@ -720,7 +1061,7 @@ def run(experiment_name, module_name, **kwargs):
                             if is_poisoned.any():
                                 idx_poisoned = idx[is_poisoned].tolist()
                                 x_raw_adv = _raw_poison_batch(idx_poisoned)
-                                x_trig = apply_trigger(x_raw_adv, delta_add, warp_grid)
+                                x_trig = apply_trigger(x_raw_adv, delta_add, warp_grid, photo, ext)
                                 x_t_adv = x_t.clone()
 
                                 x_t_adv[is_poisoned_dev] = x_trig
@@ -780,13 +1121,26 @@ def run(experiment_name, module_name, **kwargs):
                                             poison_grad_chunks[i].append(g)
                                 L_bd_sum = L_bd_sum + L_bd_cid.detach()
                                 n_bd_valid += 1
+
+                                if track_clean:
+                                    # same rows and labels as L_bd; the minus sign is the regularizer
+                                    logits_clean = clean_expert(x_trig)
+                                    if clean_loss_cap is None:
+                                        L_clean_cid = -clf_loss(logits_clean, y_t[is_poisoned_dev])
+                                    else:
+                                        ce_rows = torch.nn.functional.cross_entropy(
+                                            logits_clean, y_t[is_poisoned_dev], reduction="none")
+                                        L_clean_cid = -ce_rows.clamp(max=clean_loss_cap).mean()
+                                    accumulate_trigger_grad(L_clean_cid, lambda_clean / n_checkpoints_per_step)
+                                    L_clean_sum = L_clean_sum + L_clean_cid.detach()
+                                    n_clean_valid += 1
                                 if do_balance:
                                     L_bd_live_total = L_bd_live_total + lambda_bd * L_bd_cid
 
                                 if lpips_model is not None:
                                     L_lpips_cid = lpips_penalty(
                                         x_raw_adv, lpips_model, delta=delta_add,
-                                        control_grid=warp_grid, warp_s=warp_s,
+                                        control_grid=warp_grid, warp_s=warp_s, photo=photo, ext=ext,
                                     )
                                     accumulate_trigger_grad(
                                         L_lpips_cid, lambda_lpips / n_checkpoints_per_step,
@@ -795,6 +1149,24 @@ def run(experiment_name, module_name, **kwargs):
                                     n_lpips_valid += 1
                                     if do_balance:
                                         L_lpips_live_total = L_lpips_live_total + lambda_lpips * L_lpips_cid
+
+                                if lambda_penalty_full > 0:
+                                    L_penfull_cid = full_trigger_target_penalty(
+                                        x_raw_adv, mu, mu_source, kappa, delta=delta_add,
+                                        control_grid=warp_grid, warp_s=warp_s, photo=photo, ext=ext,
+                                    )
+                                    accumulate_trigger_grad(L_penfull_cid, lambda_penalty_full / n_checkpoints_per_step)
+                                    L_penfull_sum += L_penfull_cid.item()
+                                    n_penfull_valid += 1
+
+                                if lambda_color > 0:
+                                    L_color_cid = color_shift_penalty(
+                                        x_raw_adv, delta=delta_add, control_grid=warp_grid, warp_s=warp_s,
+                                        photo=photo, ext=ext,
+                                    )
+                                    accumulate_trigger_grad(L_color_cid, lambda_color / n_checkpoints_per_step)
+                                    L_color_sum += L_color_cid.item()
+                                    n_color_valid += 1
 
                             # Student
                             loss_s = clf_loss(student_model(x_d), softmax(y_d))
@@ -867,7 +1239,10 @@ def run(experiment_name, module_name, **kwargs):
                     matching_term_list.append((param_loss / param_dist).item() if param_dist.item() != 0 else 0.0)
                     L_bd_mean_list.append((L_bd_sum / n_bd_valid).item() if n_bd_valid > 0 else 0.0)
                     L_joint_mean_list.append((L_joint_sum / n_joint_valid).item() if n_joint_valid > 0 else 0.0)
+                    L_clean_mean_list.append((L_clean_sum / n_clean_valid).item() if n_clean_valid > 0 else 0.0)
                     L_lpips_mean_list.append((L_lpips_sum / n_lpips_valid).item() if n_lpips_valid > 0 else 0.0)
+                    L_penfull_mean_list.append(L_penfull_sum / n_penfull_valid if n_penfull_valid > 0 else 0.0)
+                    L_color_mean_list.append(L_color_sum / n_color_valid if n_color_valid > 0 else 0.0)
                     margin_list.append(margin_sum / n_bd_valid if n_bd_valid > 0 else torch.tensor(0.0, device=device))
                     margin_raw_mean_list.append((margin_raw_sum / n_bd_valid).item() if n_bd_valid > 0 else 0.0)
 
@@ -963,7 +1338,7 @@ def run(experiment_name, module_name, **kwargs):
                     for v, g_manual in zip(trigger_vars, manual_only_grads)
                 ]
                 mtt_delta_grad_norm = mtt_trigger_grad_norms[0]
-                mtt_warp_grad_norm = mtt_trigger_grad_norms[-1] if has_warp else 0.0
+                mtt_warp_grad_norm = mtt_trigger_grad_norms[warp_var_idx] if has_warp else 0.0
 
                 optimizer_labels.step()
                 optimizer_delta.step()
@@ -976,13 +1351,32 @@ def run(experiment_name, module_name, **kwargs):
                             delta.clamp_(-epsilon, epsilon)
                     if has_warp:
                         warp_grid.clamp_(-warp_s, warp_s)
+                    if has_photo:
+                        photo[0].clamp_(-photo_contrast, photo_contrast)
+                        photo[1].clamp_(-photo_brightness, photo_brightness)
+                    if "kernel" in ext:
+                        ext["kernel"].clamp_(-kernel_budget, kernel_budget)
+                    if "color_mix" in ext:
+                        ext["color_mix"].clamp_(-color_mix_budget, color_mix_budget)
+                    if "photo_local" in ext:
+                        ext["photo_local"][0].clamp_(-photo_local_contrast, photo_local_contrast)
+                        ext["photo_local"][1].clamp_(-photo_local_brightness, photo_local_brightness)
+                    for name_, budget_ in (("affine", affine_budget), ("chroma", chroma_budget),
+                                           ("tone", tone_budget), ("vignette", vignette_budget)):
+                        if name_ in ext:
+                            ext[name_].clamp_(-budget_, budget_)
+                    if "freq" in ext:
+                        ext["freq"].clamp_(-freq_budget, freq_budget).mul_(freq_mask)
 
                 for m in expert_models:
                     m.eval()
 
                 L_bd_mean = float(np.mean(L_bd_mean_list))
                 L_joint_mean = float(np.mean(L_joint_mean_list))
+                L_clean_mean = float(np.mean(L_clean_mean_list))
                 L_lpips_mean = float(np.mean(L_lpips_mean_list))
+                L_penfull_mean = float(np.mean(L_penfull_mean_list))
+                L_color_mean = float(np.mean(L_color_mean_list))
                 matching_term = float(np.mean(matching_term_list))
 
                 with torch.no_grad():
@@ -1010,6 +1404,8 @@ def run(experiment_name, module_name, **kwargs):
                     if just_captured:
                         delta_add_init = delta_add.detach().clone() if has_additive else None
                         warp_grid_init = warp_grid.detach().clone() if has_warp else None
+                        photo_init = photo.detach().clone() if has_photo else None
+                        ext_init = {k_: v_.detach().clone() for k_, v_ in ext.items()} if ext else None
                         delta_init = delta_add_init if has_additive else warp_grid_init
                     cos_to_init = cosine_to(delta, delta_init).item()
                     delta_drift_l2 = (delta - delta_init).norm().item()
@@ -1019,8 +1415,8 @@ def run(experiment_name, module_name, **kwargs):
                             f"delta_drift_l2={delta_drift_l2} -- expected exactly 1.0/0.0."
                         )
 
-                    x_trig_eval = apply_trigger(asr_eval_raw, delta_add, warp_grid)
-                    x_trig_eval_frozen = apply_trigger(asr_eval_raw, delta_add_init, warp_grid_init)
+                    x_trig_eval = apply_trigger(asr_eval_raw, delta_add, warp_grid, photo, ext)
+                    x_trig_eval_frozen = apply_trigger(asr_eval_raw, delta_add_init, warp_grid_init, photo_init, ext_init)
                     asr_mean_list = [
                         (m(x_trig_eval).argmax(dim=1) == target_label).float().mean().item() for m in expert_models
                     ]
@@ -1046,7 +1442,10 @@ def run(experiment_name, module_name, **kwargs):
                     "matching_term": matching_term,
                     "L_bd_mean": L_bd_mean,
                     "L_joint_mean": L_joint_mean,
+                    "L_clean_mean": L_clean_mean,
                     "L_lpips_mean": L_lpips_mean,
+                    "L_penfull_mean": L_penfull_mean,
+                    "L_color_mean": L_color_mean,
                     "expert_asr": asr_mean,
                     "expert_asr_frozen": asr_frozen_mean,
                     "cos_delta_to_init": cos_to_init,
@@ -1080,6 +1479,11 @@ def run(experiment_name, module_name, **kwargs):
                     "lambda_lpips_current": lambda_lpips,
                     "lambda_consistency_current": lambda_consistency,
                 }
+                if has_photo:
+                    step_metrics["photo_contrast_abs"] = photo[0].abs().max().item()
+                    step_metrics["photo_brightness_abs"] = photo[1].abs().max().item()
+                for name_, v_ in ext.items():
+                    step_metrics[f"{name_}_abs"] = v_.abs().max().item()
                 if history is not None:
                     history.append({"it": it, **step_metrics})
                 tracker.log(global_step, **step_metrics)
@@ -1090,6 +1494,7 @@ def run(experiment_name, module_name, **kwargs):
                     "match": f"{matching_term:.4g}" if attack in ["backdoor"] else "N/A",
                     "L_bd": f"{L_bd_mean:.4g}",
                     "L_joint": f"{L_joint_mean:.4g}",
+                    "L_clean": f"{L_clean_mean:.4g}",
                     "expert_asr": f"{asr_mean:.4g}",
                     "asr_frozen": f"{asr_frozen_mean:.4g}",
                     "cos_init": f"{cos_to_init:.4g}",
@@ -1107,7 +1512,14 @@ def run(experiment_name, module_name, **kwargs):
                 if is_hybrid:  # the warp half, alongside delta_linf/mtt_grad for the additive one
                     postfix["warp_linf"] = f"{warp_linf:.4g}"
                     postfix["mtt_warp_grad"] = f"{mtt_warp_grad_norm:.4g}"
+                if has_photo:
+                    postfix["photo_c"] = f"{photo[0].abs().max().item():.3g}"
+                    postfix["photo_b"] = f"{photo[1].abs().max().item():.3g}"
+                for name_, v_ in ext.items():
+                    postfix[name_] = f"{v_.abs().max().item():.3g}"
                 pbar.set_postfix(**postfix)
+
+            _save_resume_state(it + 1)
 
     # Save results
     print("Saving results...")
@@ -1116,6 +1528,9 @@ def run(experiment_name, module_name, **kwargs):
     np.save(output_dir + "true.npy", y_true)
     np.save(output_dir + "losses.npy", losses)
 
+    if torch.cuda.is_available():
+        print(f"[DIAG gen] peak GPU memory allocated: {torch.cuda.max_memory_allocated() / 2**20:.0f} MiB "
+              f"(lambda_clean={lambda_clean}, clean_loss_cap={clean_loss_cap})", flush=True)
     tracker.finalize()
 
     if metrics_log_path:
