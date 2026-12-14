@@ -66,6 +66,33 @@ def sgd_step(params, grad, opt_state, opt_params):
     return params.add(d_p, alpha=-opt_params["lr"])
 
 
+def adamw_step(params, grad, opt_state, opt_params):
+    """One AdamW step (torch.optim.AdamW semantics) differentiable in grad. Reads exp_avg/exp_avg_sq/step
+    from opt_state WITHOUT modifying it (like sgd_step on an existing momentum buffer)."""
+    lr = opt_params["lr"]
+    beta1, beta2 = opt_params["betas"]
+    eps = opt_params["eps"]
+    weight_decay = opt_params["weight_decay"]
+    step = opt_state.get("step", 0)
+    step = float(step.item() if torch.is_tensor(step) else step) + 1.0
+    exp_avg = opt_state.get("exp_avg", torch.zeros_like(params.data))
+    exp_avg_sq = opt_state.get("exp_avg_sq", torch.zeros_like(params.data))
+    m = exp_avg.mul(beta1).add(grad, alpha=1 - beta1)
+    v = exp_avg_sq.mul(beta2).addcmul(grad, grad, value=1 - beta2)
+    bc1 = 1 - beta1 ** step
+    bc2 = 1 - beta2 ** step
+    denom = (v.sqrt() / (bc2 ** 0.5)).add(eps)
+    p = params.mul(1 - lr * weight_decay)
+    return p.addcdiv(m, denom, value=-lr / bc1)
+
+
+def mtt_step(params, grad, opt_state, opt_params):
+    """Dispatch on the expert optimizer that produced the checkpoint (AdamW has "betas")."""
+    if "betas" in opt_params:
+        return adamw_step(params, grad, opt_state, opt_params)
+    return sgd_step(params, grad, opt_state, opt_params)
+
+
 def extract_labels(dataset, label_temp, n_classes=10):
     """Extracts the labels from a dataset"""
     labels = []

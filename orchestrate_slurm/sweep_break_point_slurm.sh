@@ -16,12 +16,12 @@ for ri in "${!RNGS[@]}"; do
     tag="hybrid_brk_f$(san "$f")_r${ri}_newexp2"
     if [[ "$SKIP" == *" $tag "* ]]; then echo "[SKIP] $tag"; continue; fi
     # first 4 GENs on rtx6k, then alternate cypress_dgx / rtx6k (each invocation puts its GEN on the first partition)
-    if (( n < 4 )) || (( n % 2 == 1 )); then parts="rtx6k cypress_dgx"; else parts="cypress_dgx rtx6k"; fi
+    if [[ -n "${PARTS:-}" ]]; then parts="$PARTS"; elif (( n < 4 )) || (( n % 2 == 1 )); then parts="rtx6k cypress_dgx"; else parts="cypress_dgx rtx6k"; fi
     n=$((n + 1))
     echo "=== $tag (factor $f, rng ${RNGS[$ri]}, partitions: $parts)"
     env SLURM_ACCOUNT=power SLURM_PARTITIONS="$parts" DRY_RUN=$dry VARIANT_TAG=$tag \
       CHECKPOINT_TAG=hybrid_eps0p0627_s2p0_photo_20ep_drop_all_tone_newexpert2 RNG_SEED=${RNGS[$ri]} \
-      SKIP_CENTRALIZED=1 BUDGETS="0 150 500 2000 5000" EXPERT_EPOCHS=20 EXPERT_MILESTONES="7 15" \
+      SKIP_CENTRALIZED=${SKIP_CENTRALIZED:-1} BUDGETS="0 150 500 2000 5000" EXPERT_EPOCHS=20 EXPERT_MILESTONES="7 15" \
       TRIGGER_TYPE=hybrid LAMBDA_BD=1.0 LAMBDA_JOINT=1.0 LAMBDA_LPIPS=3 \
       WARP_K=16 PHOTO_LOCAL_GRID=8 CHROMA_GRID=8 TONE_KNOTS=16 \
       EPSILON=$(d 0.0627 $f) WARP_S=$(d 2.0 $f) AFFINE_BUDGET=$(d 0.02 $f) \

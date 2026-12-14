@@ -56,6 +56,7 @@ def run(experiment_name, module_name, **kwargs):
     epochs = args.get("epochs", None)
     optim_kwargs = args.get("optim_kwargs", {})
     scheduler_kwargs = args.get("scheduler_kwargs", {})
+    grad_clip = args.get("grad_clip", None)
     output_dir = local_storage_path(slurmify_path(args["output_dir"], slurm_id))
     budget = args.get("budget", None)
     seed = args.get("seed", None)
@@ -110,6 +111,7 @@ def run(experiment_name, module_name, **kwargs):
         opt=opt,
         scheduler=lr_scheduler,
         epochs=epochs,
+        grad_clip=grad_clip,
         callback=lambda m, o, e, i: checkpoint_callback(
             m, o, e, i, ckpt_iters, output_dir
         ),

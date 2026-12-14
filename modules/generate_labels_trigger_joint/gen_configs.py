@@ -163,9 +163,9 @@ SPLIT_BATCH_ACROSS_WORKERS = False
 # vit_tiny_cifar (from scratch, SGD): lr 0.01 measured best of {0.01, 0.03, 0.1} on CIFAR-10 (81.4% at 100
 # epochs, drops 50/75). Its user training keeps the default 200 epochs, hence drops at 100/150; give its
 # experts --expert-epochs 100 --expert-milestones 50 75.
-LEARNING_RATE = {"r32p": 0.1, "r18": 0.1, "vgg": 0.01, "vit_tiny_cifar": 0.01}
-WEIGHT_DECAY = {"r32p": 2e-4, "r18": 2e-4, "vgg": 2e-4, "vit_tiny_cifar": 2e-4}
-MILESTONE = {"r32p": [75, 125], "r18": [75, 125], "vgg": [125], "vit_tiny_cifar": [100, 150]}
+LEARNING_RATE = {"r32p": 0.1, "r56p": 0.1, "r18": 0.1, "vgg": 0.01, "vit_tiny_cifar": 0.01}
+WEIGHT_DECAY = {"r32p": 2e-4, "r56p": 2e-4, "r18": 2e-4, "vgg": 2e-4, "vit_tiny_cifar": 2e-4}
+MILESTONE = {"r32p": [75, 125], "r56p": [75, 125], "r18": [75, 125], "vgg": [125], "vit_tiny_cifar": [100, 150]}
 
 CLUSTER_ROOT = "."
 

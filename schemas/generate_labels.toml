@@ -16,6 +16,8 @@ target_label = "int: {0,1,...,9}. Specifies label to attack."
 poisoner = "string: Form: {{1,2,3,9}xp, {1,2}xs, {1,4}xl}. Integer resembles number of attacks and string represents type."
 
 [OPTIONAL]
+pool_size = "int: {1,...}. JOLT-style checkpoint sampling (2026-12-14): number of distinct expert checkpoints preloaded in RAM; 1 (default) = original FLIP behaviour."
+n_checkpoints_per_step = "int: {1,...}. With pool_size > 1: trajectory-matching term averaged over this many DISTINCT pool checkpoints per batch (JOLT uses 5). Default 1."
 batch_size = "int: {0,1,...,infty}. Specifies batch size. Set to default for trainer if omitted."
 epochs = "int: {0,1,...,infty}. Specifies number of epochs. Set to default for trainer if omitted."
 train_pct = "float: [0, 1]. Specifies percentage of dataset available to attacker. Set to 1 by default."

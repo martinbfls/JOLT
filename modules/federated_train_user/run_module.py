@@ -61,6 +61,7 @@ def run(experiment_name, module_name, **kwargs):
     pre_agg = args.get("pre_agg", None)
     track_poison_selection = args.get("track_poison_selection", False)
     track_grad_proximity = args.get("track_grad_proximity", True)
+    grad_clip = args.get("grad_clip", None)
 
     print("Loading base datasets...")
     poisoner = pick_poisoner(poisoner_flag, dataset_flag, target_label, delta)
@@ -167,6 +168,7 @@ def run(experiment_name, module_name, **kwargs):
         epoch_callback=tracker.epoch_callback(),
         track_poison_selection=track_poison_selection,
         track_grad_proximity=track_grad_proximity,
+        grad_clip=grad_clip,
     )
     track_extra = track_poison_selection or track_grad_proximity
     if track_extra:

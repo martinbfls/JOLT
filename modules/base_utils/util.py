@@ -91,6 +91,14 @@ def load_model(model_flag, num_classes=10):
         import modules.base_utils.model.resnet as resnet
 
         return SequentialImageNetworkMod(resnet.resnet32(num_classes)).cuda()
+    elif model_flag == "r56p":
+        import modules.base_utils.model.resnet as resnet
+
+        return SequentialImageNetworkMod(resnet.resnet56(num_classes)).cuda()
+    elif model_flag == "r20":
+        import modules.base_utils.model.resnet as resnet
+
+        return SequentialImageNetworkMod(resnet.resnet20(num_classes)).cuda()
     elif model_flag == "r18":
         from pytorch_cifar.models import ResNet, BasicBlock
 
@@ -144,6 +152,11 @@ def load_model(model_flag, num_classes=10):
         model = ConvNeXtMicro(num_classes=num_classes)
 
         return model.cuda()
+
+    elif model_flag in ("convnext_nano", "convnext_mini", "convnext_small"):
+        from modules.base_utils.model.convnext_variants import convnext_variant
+
+        return convnext_variant(model_flag.split("_", 1)[1], num_classes).cuda()
 
     elif model_flag == "vit_tiny_cifar":
         from modules.base_utils.model.vit_tiny_cifar import ViTTinyCifar
@@ -251,6 +264,7 @@ def mini_train(
     callback=None,
     record=False,
     epoch_callback=None,
+    grad_clip=None,
 ):
     device = get_module_device(model)
     dataloader, _ = either_dataloader_dataset_to_both(
@@ -281,6 +295,8 @@ def mini_train(
                 loss = clf_loss(y_pred, y)
                 correct = clf_correct(y_pred, y)
                 loss.backward()
+                if grad_clip:
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
                 opt.step()
                 train_epoch_correct += correct
                 train_epoch_loss += loss.detach().double()
@@ -347,6 +363,7 @@ def mini_train_multi(
     track_poison_selection=False,
     track_grad_proximity=False,
     pre_agg=None,
+    grad_clip=None,
 ):
     device = get_module_device(model)
     robust_agg.validate(agg_method, pre_agg)
@@ -519,6 +536,9 @@ def mini_train_multi(
 
                     p.grad = g
 
+                if grad_clip:
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+
                 opt.step()
 
                 if track_poison_selection:
@@ -613,6 +633,26 @@ def get_train_info(
         sched_kwargs = {**DEFAULT_ADAM_SCHED_KWARGS, **scheduler_kwargs}
         opt = optim.Adam(params, **kwargs)
         lr_scheduler = optim.lr_scheduler.MultiStepLR(opt, **sched_kwargs)
+    elif train_flag == "adamw":
+        # ViT-style recipe: decoupled weight decay + linear warmup (per epoch) then cosine decay to min_lr_frac * lr.
+        # scheduler_kwargs: warmup_epochs (default 10), min_lr_frac (default 0.0).
+        import math
+
+        batch_size = batch_size or DEFAULT_ADAM_BATCH_SIZE
+        epochs = epochs or DEFAULT_ADAM_EPOCHS
+        kwargs = {**DEFAULT_ADAM_KWARGS, **optim_kwargs}
+        warmup = int(scheduler_kwargs.get("warmup_epochs", 10))
+        min_frac = float(scheduler_kwargs.get("min_lr_frac", 0.0))
+        total = epochs
+
+        def lr_factor(e):
+            if e < warmup:
+                return (e + 1) / warmup
+            t = (e - warmup) / max(1, total - warmup)
+            return min_frac + (1 - min_frac) * 0.5 * (1 + math.cos(math.pi * min(1.0, t)))
+
+        opt = optim.AdamW(params, **kwargs)
+        lr_scheduler = optim.lr_scheduler.LambdaLR(opt, lr_factor)
     else:
         raise NotImplementedError
 
@@ -632,6 +672,13 @@ def get_mtt_attack_info(
         batch_size = batch_size or DEFAULT_SGD_BATCH_SIZE
         epochs = epochs or DEFAULT_SGD_EPOCHS
         opt_expert = optim.SGD(expert_params, **expert_kwargs)
+        opt_labels = optim.SGD([labels], **labels_kwargs)
+    elif train_flag == "adamw":
+        # opt_expert is a placeholder (only its param_groups count is asserted): the matching step reads
+        # lr/betas/eps/weight_decay and moments from the expert checkpoints (see adamw_step).
+        batch_size = batch_size or DEFAULT_SGD_BATCH_SIZE
+        epochs = epochs or DEFAULT_SGD_EPOCHS
+        opt_expert = optim.AdamW(expert_params, lr=1e-3)
         opt_labels = optim.SGD([labels], **labels_kwargs)
     else:
         raise NotImplementedError

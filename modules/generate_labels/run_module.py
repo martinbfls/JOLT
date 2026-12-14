@@ -3,6 +3,7 @@ Optimizes logit labels given expert trajectories using trajectory matching.
 """
 
 from pathlib import Path
+import random
 import sys
 
 import torch
@@ -46,6 +47,13 @@ def run(experiment_name, module_name, **kwargs):
     epochs = args.get("epochs", None)
     expert_config = args.get('expert_config', {})
     config = coalesce_attack_config(args.get("attack_config", {}))
+    # JOLT-style checkpoint sampling (xp 2026-12-14, opt-in; defaults = original FLIP behaviour):
+    # pool_size > 1 preloads that many distinct expert checkpoints in RAM (as generate_labels_trigger_joint),
+    # and each batch averages the trajectory-matching term over n_checkpoints_per_step DISTINCT draws from it.
+    pool_size = args.get("pool_size", 1)
+    n_checkpoints_per_step = args.get("n_checkpoints_per_step", 1)
+    if n_checkpoints_per_step > 1 and pool_size == 1:
+        raise ValueError("n_checkpoints_per_step > 1 needs pool_size > 1")
 
     output_dir = slurmify_path(args["output_dir"], slurm_id)
     Path(output_dir).mkdir(parents=True, exist_ok=True)
@@ -72,6 +80,14 @@ def run(experiment_name, module_name, **kwargs):
         config['iterations'],
         expert_opt_path=opt_pths
     )
+
+    expert_pool = None
+    if pool_size != 1:
+        from modules.generate_labels_trigger_joint.utils import build_expert_pool
+        print(f"Preloading up to {pool_size} expert checkpoints into RAM (float32, CPU)...")
+        expert_pool, pool_size, _ = build_expert_pool(expert_starts, expert_opt_starts, pool_size)
+        if n_checkpoints_per_step > pool_size:
+            raise ValueError(f"n_checkpoints_per_step={n_checkpoints_per_step} > pool_size={pool_size}")
 
     print("Training...")
 
@@ -100,47 +116,96 @@ def run(experiment_name, module_name, **kwargs):
                 y_d = labels_syn[idx]
                 x_t, y_t, x_d, y_d = x_t.to(device), y_t.to(device), x_d.to(device), y_d.to(device)
 
-                checkpoint = torch.load(expert_starts[i])
-                expert_model.load_state_dict(checkpoint)
-                student_model.load_state_dict({k: v.clone() for k, v in checkpoint.items()})
-                expert_start = [v.clone() for v in expert_model.parameters()]
+                if expert_pool is None:
+                    checkpoint = torch.load(expert_starts[i])
+                    expert_model.load_state_dict(checkpoint)
+                    student_model.load_state_dict({k: v.clone() for k, v in checkpoint.items()})
+                    expert_start = [v.clone() for v in expert_model.parameters()]
 
-                optimizer_expert.load_state_dict(torch.load(expert_opt_starts[i]))
-                state_dict = torch.load(expert_opt_starts[i])
+                    optimizer_expert.load_state_dict(torch.load(expert_opt_starts[i]))
+                    state_dict = torch.load(expert_opt_starts[i])
 
-                expert_model.train()
-                expert_model.zero_grad()
-                loss = clf_loss(expert_model(x_t), y_t)
-                loss.backward()
-                optimizer_expert.step()
-                expert_model.eval()
+                    expert_model.train()
+                    expert_model.zero_grad()
+                    loss = clf_loss(expert_model(x_t), y_t)
+                    loss.backward()
+                    optimizer_expert.step()
+                    expert_model.eval()
 
-                student_model.train()
-                student_model.zero_grad()
+                    student_model.train()
+                    student_model.zero_grad()
 
-                loss = clf_loss(student_model(x_d), softmax(y_d))
-                grads = torch.autograd.grad(loss, student_model.parameters(), create_graph=True)
+                    loss = clf_loss(student_model(x_d), softmax(y_d))
+                    grads = torch.autograd.grad(loss, student_model.parameters(), create_graph=True)
 
-                param_loss = torch.tensor(0.0).to(device)
-                param_dist = torch.tensor(0.0).to(device)
+                    param_loss = torch.tensor(0.0).to(device)
+                    param_dist = torch.tensor(0.0).to(device)
 
-                for initial, student, expert, grad, state in zip(expert_start,
-                                                                 student_model.parameters(),
-                                                                 expert_model.parameters(),
-                                                                 grads,
-                                                                 state_dict['state'].values()):
-                    student_update = sgd_step(student, grad, state, state_dict['param_groups'][0])
+                    for initial, student, expert, grad, state in zip(expert_start,
+                                                                     student_model.parameters(),
+                                                                     expert_model.parameters(),
+                                                                     grads,
+                                                                     state_dict['state'].values()):
+                        student_update = sgd_step(student, grad, state, state_dict['param_groups'][0])
 
-                    param_loss += total_mse_distance(student_update, expert)
-                    param_dist += total_mse_distance(initial, expert)
+                        param_loss += total_mse_distance(student_update, expert)
+                        param_dist += total_mse_distance(initial, expert)
 
-                reg_term = lam * torch.linalg.vector_norm(softmax(labels_syn) - labels_init, ord=1, axis=1).mean()
-                grand_loss = (param_loss / param_dist) + reg_term
-                g_loss = grand_loss.item()
+                    reg_term = lam * torch.linalg.vector_norm(softmax(labels_syn) - labels_init, ord=1, axis=1).mean()
+                    grand_loss = (param_loss / param_dist) + reg_term
+                    g_loss = grand_loss.item()
 
-                optimizer_labels.zero_grad()
-                grand_loss.backward()
-                optimizer_labels.step()
+                    optimizer_labels.zero_grad()
+                    grand_loss.backward()
+                    optimizer_labels.step()
+                else:
+                    optimizer_labels.zero_grad()
+                    mtt_sum = 0.0
+                    for checkpoint, opt_cpu in random.sample(expert_pool, n_checkpoints_per_step):
+                        expert_model.load_state_dict(checkpoint)
+                        student_model.load_state_dict({k: v.clone() for k, v in checkpoint.items()})
+                        expert_start = [v.clone() for v in expert_model.parameters()]
+
+                        optimizer_expert.load_state_dict(opt_cpu)
+                        state_dict = {
+                            "state": {k: {kk: (vv.to(device) if torch.is_tensor(vv) else vv) for kk, vv in v.items()}
+                                      for k, v in opt_cpu["state"].items()},
+                            "param_groups": opt_cpu["param_groups"],
+                        }
+
+                        expert_model.train()
+                        expert_model.zero_grad()
+                        loss = clf_loss(expert_model(x_t), y_t)
+                        loss.backward()
+                        optimizer_expert.step()
+                        expert_model.eval()
+
+                        student_model.train()
+                        student_model.zero_grad()
+
+                        loss = clf_loss(student_model(x_d), softmax(labels_syn[idx].to(device)))   # fresh graph per draw (backward below frees it)
+                        grads = torch.autograd.grad(loss, student_model.parameters(), create_graph=True)
+
+                        param_loss = torch.tensor(0.0).to(device)
+                        param_dist = torch.tensor(0.0).to(device)
+                        for initial, student, expert, grad, state in zip(expert_start,
+                                                                         student_model.parameters(),
+                                                                         expert_model.parameters(),
+                                                                         grads,
+                                                                         state_dict['state'].values()):
+                            student_update = sgd_step(student, grad, state, state_dict['param_groups'][0])
+                            param_loss += total_mse_distance(student_update, expert)
+                            param_dist += total_mse_distance(initial, expert)
+
+                        mtt_term = param_loss / param_dist
+                        (mtt_term / n_checkpoints_per_step).backward()   # mean over the K draws, graph freed per draw
+                        mtt_sum += mtt_term.item()
+
+                    reg_term = lam * torch.linalg.vector_norm(softmax(labels_syn) - labels_init, ord=1, axis=1).mean()
+                    if reg_term.requires_grad:
+                        reg_term.backward()
+                    g_loss = mtt_sum / n_checkpoints_per_step + reg_term.item()
+                    optimizer_labels.step()
 
                 losses.append(g_loss)
                 global_step += 1

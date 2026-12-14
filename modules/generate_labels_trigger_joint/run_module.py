@@ -44,6 +44,7 @@ from modules.federated_generate_labels.utils import (
     extract_labels,
     extract_experts,
     sgd_step,
+    mtt_step,
     agg,
 )
 from modules.train_expert.utils import checkpoint_callback
@@ -372,6 +373,9 @@ def run(experiment_name, module_name, **kwargs):
     expert_retrain_checkpoint_iters = args.get("expert_retrain_checkpoint_iters", 50)
     expert_retrain_optim_kwargs = args.get("expert_retrain_optim_kwargs", {})
     expert_retrain_scheduler_kwargs = args.get("expert_retrain_scheduler_kwargs", {})
+    expert_retrain_trainer = args.get("expert_retrain_trainer", "sgd")
+    expert_retrain_grad_clip = args.get("expert_retrain_grad_clip", None)
+    expert_trainer = args.get("expert_trainer", "sgd")
     seed = args.get("seed", None)
 
     pool_size = args.get("pool_size", 15)
@@ -612,6 +616,7 @@ def run(experiment_name, module_name, **kwargs):
         labels_syn,
         config["expert_kwargs"],
         config["labels_kwargs"],
+        train_flag=expert_trainer,
         batch_size=batch_size,
         epochs=epochs,
     )
@@ -770,7 +775,7 @@ def run(experiment_name, module_name, **kwargs):
         retrain_model = load_model(expert_model_flag, n_classes)
         retrain_batch_size, retrain_epochs, retrain_opt, retrain_sched = get_train_info(
             retrain_model.parameters(),
-            "sgd",
+            expert_retrain_trainer,
             batch_size=None,
             epochs=expert_retrain_epochs,
             optim_kwargs=expert_retrain_optim_kwargs,
@@ -786,6 +791,7 @@ def run(experiment_name, module_name, **kwargs):
             opt=retrain_opt,
             scheduler=retrain_sched,
             epochs=retrain_epochs,
+            grad_clip=expert_retrain_grad_clip,
             callback=lambda m, o, e, i: checkpoint_callback(
                 m,
                 o,
@@ -1218,12 +1224,12 @@ def run(experiment_name, module_name, **kwargs):
                             agg_expert_grads,
                             state_dict["state"].values(),
                         ):
-                            student_update = sgd_step(student, grad, state, state_dict["param_groups"][0])
+                            student_update = mtt_step(student, grad, state, state_dict["param_groups"][0])
 
                             state_expert_copy = {
                                 kk: (v.clone() if torch.is_tensor(v) else v) for kk, v in state.items()
                             }
-                            expert_next_param = sgd_step(
+                            expert_next_param = mtt_step(
                                 init_p, grad_e, state_expert_copy, state_dict["param_groups"][0]
                             )
 

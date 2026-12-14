@@ -100,6 +100,9 @@ partition_host() {
 # (printf %q) before being joined into the single command string ssh expects.
 _run_sbatch() {
     local host="$1"; shift
+    # JOLT_SBATCH_COMMENT: added as --comment to every submission; "xcmap" unless set otherwise (empty = no comment).
+    local comment="${JOLT_SBATCH_COMMENT-xcmap}"
+    [ -n "$comment" ] && set -- --comment="$comment" "$@"
     if [ -z "$host" ]; then
         sbatch "$@"
         return $?

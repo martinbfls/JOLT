@@ -87,6 +87,18 @@ SKIP_GEN="${SKIP_GEN:-0}"
 # GEN_ONLY=1: submit the GEN (and its cheap trigger visualization) only -- no flips/user jobs, so the trigger can be
 # screened (e.g. on the clean expert) before spending 8 user jobs on it. Then DOWNSTREAM_ONLY=1 / SKIP_GEN=1 for the keepers.
 GEN_ONLY="${GEN_ONLY:-0}"
+# CEN_ONLY=1 (with SKIP_GEN=1): submit only the centralized flips/user branch of an existing cell (no viz, no federated).
+# GEN_WAIT_DEP: with SKIP_GEN=1, a dependency (e.g. "afterok:<gen job id>") to wait on a GEN still queued/running.
+CEN_ONLY="${CEN_ONLY:-0}"
+# EXPERT_IN_GEN=1 (with CHECKPOINT_TAG empty): train the cell's poisoned expert inside its GEN job (expert && gen, same Slurm job)
+# instead of a separate EXPERT job + barrier.
+EXPERT_IN_GEN="${EXPERT_IN_GEN:-0}"
+# GEN_GROUP=1 (with GEN_ONLY=1): ONE job per cell = [expert &&] gen && centralized select_flips && federated gen_configs + select_flips && viz
+# (no separate flips/viz/fed_gen/barrier jobs, to keep the queue short).
+GEN_GROUP="${GEN_GROUP:-0}"
+GEN_SUFFIX=""
+GEN_PREFIX=""
+GEN_WAIT_DEP="${GEN_WAIT_DEP:-}"
 # Photometric half of the hybrid trigger (per-channel contrast/brightness budgets, see
 # schemas/generate_labels_trigger_joint.toml); empty/0 = off.
 PHOTO_CONTRAST="${PHOTO_CONTRAST:-}"
@@ -232,12 +244,16 @@ preflight_slurm || exit 1
 # Shared trunk: EXPERT -> GEN
 # ---------------------------------------------------------------------------
 if [ "$SKIP_GEN" = "1" ]; then
-    GEN_BARRIER_DEP=""
+    GEN_BARRIER_DEP="$GEN_WAIT_DEP"
     trig="experiments/$CELL_REL/gen_labels_trigger_joint/trigger/opt_trig_direct_joint_${INIT:-stripe}_${MODEL_FLAG}_${DATASET}_1vs0.pt"
-    [ -f "$trig" ] || { echo "[ABORT] SKIP_GEN=1 but the trigger does not exist yet: $trig" >&2; exit 1; }
+    [ -f "$trig" ] || [ -n "$GEN_WAIT_DEP" ] || { echo "[ABORT] SKIP_GEN=1 but the trigger does not exist yet: $trig" >&2; exit 1; }
     echo "[PHASE] EXPERT and GEN skipped (SKIP_GEN=1), trigger found: $trig"
 else
-    if [ -n "$CHECKPOINT_TAG" ]; then
+    if [ "$EXPERT_IN_GEN" = "1" ] && [ -z "$CHECKPOINT_TAG" ]; then
+        gen_dep="$EXTRA_GEN_DEP"
+        GEN_PREFIX="python run_experiment.py $EXP_BASE_REL/train_expert/${MODEL_FLAG}_1xs_${VARIANT_TAG}/seed${SEED} && "
+        echo "[PHASE] EXPERT trained inside the GEN job (EXPERT_IN_GEN=1)"
+    elif [ -n "$CHECKPOINT_TAG" ]; then
         gen_dep="$EXTRA_GEN_DEP"
         echo "[PHASE] EXPERT skipped: reusing out/checkpoints/${MODEL_FLAG}_1xs_${CHECKPOINT_TAG}/seed${SEED}"
     else
@@ -250,9 +266,23 @@ else
         echo "[PHASE] EXPERT submitted -> barrier $expert_barrier"
     fi
 
-    GEN_JOBS=("python run_experiment.py $CELL_REL/gen_labels_trigger_joint|${VARIANT_TAG}_gen_${MODEL_FLAG}_${DATASET}_seed${SEED}")
+    if [ "$GEN_GROUP" = "1" ]; then
+        _fed="python -m modules.generate_labels_trigger_joint.gen_configs --deploy-federated --trigger-type $TRIGGER_TYPE --exp-base-tag $VARIANT_TAG --model-flag $MODEL_FLAG --dataset $DATASET --seed $SEED --budgets '$BUDGETS_SINGLE' --deploy-num-poisoned $DEPLOY_NUM_POISONED --deploy-num-honests $DEPLOY_NUM_HONESTS --deploy-agg-method $DEPLOY_AGG_METHOD"
+        [ "$SPLIT_BATCH" = "1" ] && _fed+=" --split-batch-across-workers"
+        [ -n "$CHECKPOINT_TAG" ] && _fed+=" --checkpoint-tag $CHECKPOINT_TAG"
+        [ -n "$SOURCE_LABEL" ] && _fed+=" --source-label $SOURCE_LABEL"
+        [ -n "$TARGET_LABEL" ] && _fed+=" --target-label $TARGET_LABEL"
+        _viz="python scripts/show_results/visualize_trigger.py --exp-base experiments/$EXP_BASE_REL --model-flag $MODEL_FLAG --dataset $DATASET --seed $SEED --trigger-type $TRIGGER_TYPE --out experiments/$CELL_REL/gen_labels_trigger_joint/trigger_preview.png"
+        GEN_SUFFIX=" && python run_experiment.py $CELL_REL/select_flips && $_fed && python run_experiment.py $FED_DEPLOY_REL/select_flips; ($_viz; true)"
+        echo "[PHASE] flips (centralized + federated) and viz grouped inside the GEN job"
+    fi
+    GEN_JOBS=("${GEN_PREFIX}python run_experiment.py $CELL_REL/gen_labels_trigger_joint${GEN_SUFFIX}|${VARIANT_TAG}_gen_${MODEL_FLAG}_${DATASET}_seed${SEED}")
     TIME_PER_TASK="$GEN_TIME"
     submit_job_pool_slurm GEN_JOBS "${VARIANT_TAG}_gen" "$gen_dep" || exit 1
+    if [ "$GEN_GROUP" = "1" ] && [ "$GEN_ONLY" = "1" ]; then
+        echo "[DONE] GEN_GROUP=1: single grouped job submitted (id ${SUBMITTED_JOB_IDS[*]})."
+        exit 0
+    fi
     gen_barrier=$(submit_barrier_slurm "${VARIANT_TAG}_barrier_gen" "afterok:$(join_job_ids "${SUBMITTED_JOB_IDS[@]}")") || exit 1
     echo "[PHASE] GEN submitted -> barrier $gen_barrier"
     GEN_BARRIER_DEP="afterok:$gen_barrier"
@@ -262,6 +292,7 @@ fi
 # Side job: automatic trigger visualization, right after GEN -- doesn't
 # block/gate either branch below, just runs off gen_barrier in parallel.
 # ---------------------------------------------------------------------------
+if [ "$CEN_ONLY" != "1" ]; then
 VIZ_OUT="$CELL_REL/gen_labels_trigger_joint/trigger_preview.png"
 viz_cmd="python scripts/show_results/visualize_trigger.py --exp-base experiments/$EXP_BASE_REL"
 viz_cmd+=" --model-flag $MODEL_FLAG --dataset $DATASET --seed $SEED --trigger-type $TRIGGER_TYPE"
@@ -273,6 +304,7 @@ echo "[PHASE] trigger visualization submitted -> will land at experiments/$VIZ_O
 if [ "$GEN_ONLY" = "1" ]; then
     echo "[DONE] GEN_ONLY=1: GEN + visualization submitted, no flips/user jobs (resubmit with SKIP_GEN=1 once the trigger is screened)."
     exit 0
+fi
 fi
 
 # ---------------------------------------------------------------------------
@@ -295,6 +327,7 @@ else
     submit_job_pool_slurm CEN_USER_JOBS "${VARIANT_TAG}_cen_user_seed${SEED}" "afterok:$cen_flips_barrier" || exit 1
     echo "[PHASE] CENTRALIZED USER submitted (${#CEN_USER_JOBS[@]} jobs)."
 fi
+[ "$CEN_ONLY" = "1" ] && { echo "[DONE] CEN_ONLY=1: centralized branch only."; exit 0; }
 
 # ---------------------------------------------------------------------------
 # Branch B: federated deploy (multikrum, 3vs7 by default) of the SAME trigger.
